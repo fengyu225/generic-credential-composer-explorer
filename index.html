@@ -1,0 +1,2555 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Generic Credential Composer — Interactive Explorer</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --panel-2: #1c2230;
+    --line: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+    --accent-2: #79c0ff;
+    --ok: #3fb950;
+    --warn: #d29922;
+    --bad: #f85149;
+    --info: #a5a5ff;
+    --code-bg: #0b0e13;
+    --pill-bg: #21262d;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  code, pre, .mono { font-family: "SF Mono", "JetBrains Mono", Menlo, Monaco, Consolas, monospace; }
+  code { background: var(--code-bg); padding: 1px 6px; border-radius: 4px; font-size: 0.92em; }
+  pre {
+    background: var(--code-bg);
+    padding: 12px 14px;
+    border-radius: 6px;
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  h1, h2, h3, h4 { line-height: 1.25; margin: 0 0 12px 0; }
+  h1 { font-size: 28px; }
+  h2 { font-size: 22px; border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-top: 36px; }
+  h3 { font-size: 17px; color: var(--accent-2); margin-top: 24px; }
+  h4 { font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin-top: 20px; }
+  p { margin: 0 0 12px 0; }
+  ul, ol { margin: 0 0 12px 0; padding-left: 22px; }
+  li { margin-bottom: 4px; }
+
+  .layout { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+  nav.sidebar {
+    background: var(--panel);
+    border-right: 1px solid var(--line);
+    padding: 18px 14px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+  nav.sidebar .brand {
+    font-weight: 700;
+    color: var(--accent-2);
+    margin-bottom: 14px;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  nav.sidebar a {
+    display: block;
+    padding: 6px 10px;
+    border-radius: 5px;
+    color: var(--muted);
+    font-size: 13.5px;
+    margin-bottom: 2px;
+  }
+  nav.sidebar a:hover { background: var(--panel-2); color: var(--text); text-decoration: none; }
+  nav.sidebar a.active { background: var(--panel-2); color: var(--accent-2); }
+  main { padding: 28px 36px 80px 36px; max-width: 1100px; }
+  section { margin-bottom: 12px; padding-top: 20px; scroll-margin-top: 12px; }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 18px 20px;
+    margin-bottom: 18px;
+  }
+  .panel h3:first-child { margin-top: 0; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  @media (max-width: 900px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+  .pill {
+    display: inline-block;
+    background: var(--pill-bg);
+    border: 1px solid var(--line);
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 1px 9px;
+    font-size: 11.5px;
+    margin-right: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .pill.ok   { color: var(--ok); border-color: rgba(63,185,80,0.35); }
+  .pill.bad  { color: var(--bad); border-color: rgba(248,81,73,0.4); }
+  .pill.warn { color: var(--warn); border-color: rgba(210,153,34,0.4); }
+  .pill.info { color: var(--info); border-color: rgba(165,165,255,0.4); }
+
+  .crd-card {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px 16px;
+  }
+  .crd-card h4 { margin: 0 0 8px 0; color: var(--accent-2); text-transform: none; font-size: 15px; letter-spacing: 0; }
+  .crd-card .role { color: var(--muted); font-size: 12px; margin-bottom: 8px; }
+  .crd-card pre { font-size: 11.5px; background: var(--code-bg); padding: 8px 10px; }
+
+  .arrow-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    margin: 10px 0 16px 0;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  /* Inputs */
+  input[type=text], textarea, select {
+    width: 100%;
+    background: var(--code-bg);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 8px 10px;
+    font-family: "SF Mono", monospace;
+    font-size: 13px;
+  }
+  textarea { resize: vertical; min-height: 60px; }
+  button {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 6px 12px;
+    cursor: pointer;
+    font-size: 13px;
+    margin: 2px 4px 2px 0;
+  }
+  button:hover { background: #2a313c; }
+  button.preset { font-family: "SF Mono", monospace; font-size: 12px; }
+  button.active { background: #1f6feb33; border-color: var(--accent); color: var(--accent-2); }
+
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; text-transform: uppercase; font-size: 11.5px; letter-spacing: 0.05em; }
+  tr:last-child td { border-bottom: none; }
+
+  /* Flow steps */
+  .flow { counter-reset: step; }
+  .flow .step {
+    display: flex;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    margin-bottom: 6px;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    transition: background 0.18s, border-color 0.18s, opacity 0.18s;
+  }
+  .flow .step .num {
+    flex: 0 0 26px;
+    height: 26px;
+    background: var(--code-bg);
+    border-radius: 50%;
+    text-align: center;
+    line-height: 26px;
+    font-weight: 700;
+    font-size: 12px;
+    color: var(--muted);
+    border: 1px solid var(--line);
+  }
+  .flow .step .body { flex: 1; }
+  .flow .step .body strong { color: var(--text); }
+  .flow .step .body small { color: var(--muted); display: block; margin-top: 3px; font-size: 12px; }
+  .flow .step.exec { border-color: var(--accent); background: #1f6feb22; }
+  .flow .step.exec .num { color: var(--accent-2); border-color: var(--accent); background: #1f6feb44; }
+  .flow .step.land { border-color: var(--ok); background: rgba(63,185,80,0.1); }
+  .flow .step.land .num { color: var(--ok); border-color: var(--ok); }
+  .flow .step.land-bad { border-color: var(--bad); background: rgba(248,81,73,0.08); }
+  .flow .step.land-bad .num { color: var(--bad); border-color: var(--bad); }
+  .flow .step.land-warn { border-color: var(--warn); background: rgba(210,153,34,0.08); }
+  .flow .step.land-warn .num { color: var(--warn); border-color: var(--warn); }
+  .flow .step.skipped { opacity: 0.35; }
+
+  /* Parser block */
+  .parser-result { display: grid; grid-template-columns: 160px 1fr; gap: 6px 14px; font-size: 13px; margin-top: 8px; }
+  .parser-result .lbl { color: var(--muted); }
+  .parser-result .val { font-family: "SF Mono", monospace; }
+  .parser-result .val.ok { color: var(--ok); }
+  .parser-result .val.bad { color: var(--bad); }
+  .parser-result .val.warn { color: var(--warn); }
+  .parser-result .val.info { color: var(--info); }
+
+  /* Modes box */
+  .mode-output {
+    background: var(--code-bg);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 10px 12px;
+    font-family: "SF Mono", monospace;
+    font-size: 12.5px;
+    white-space: pre-wrap;
+    margin-top: 8px;
+  }
+
+  /* Scenarios catalog */
+  .scenario-toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; align-items: center; }
+  .scenario-toolbar input { width: 280px; }
+  .scenario-card {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 10px 14px;
+    margin-bottom: 8px;
+  }
+  .scenario-card .head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+  .scenario-card .case { color: var(--text); font-size: 14px; }
+  .scenario-card .area { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .scenario-card .expect { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .scenario-card .expect b { color: var(--text); font-weight: 500; }
+  .scenario-detail-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr 1fr;
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .scenario-detail-grid h4 {
+    margin: 0 0 6px 0;
+    color: var(--accent-2);
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 13px;
+  }
+  .scenario-detail-grid pre {
+    margin: 0;
+    max-height: 360px;
+    font-size: 11.5px;
+  }
+  @media (max-width: 1100px) {
+    .scenario-detail-grid { grid-template-columns: 1fr; }
+  }
+
+  details > summary { cursor: pointer; color: var(--accent-2); margin: 6px 0; }
+  details[open] > summary { color: var(--accent); }
+
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  .legend .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: middle; margin-right: 5px; }
+
+  .bigword { font-size: 18px; color: var(--accent-2); font-weight: 600; }
+
+  .kbd { font-family: "SF Mono", monospace; background: var(--code-bg); border: 1px solid var(--line); padding: 0 5px; border-radius: 3px; font-size: 11.5px; }
+
+  /* Diagram */
+  .diagram svg { width: 100%; height: auto; }
+
+  /* Request trace lab */
+  .trace-shell {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 18px;
+  }
+  .trace-side {
+    align-self: start;
+  }
+  .trace-case {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    padding: 11px 12px;
+    margin-top: 10px;
+    font-size: 13px;
+  }
+  .trace-case b {
+    display: block;
+    color: var(--accent-2);
+    margin-bottom: 4px;
+  }
+  .trace-summary {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 13px 14px;
+    margin-bottom: 12px;
+  }
+  .trace-summary h3 {
+    margin: 0 0 6px 0;
+  }
+  .trace-summary.ok { border-color: rgba(63,185,80,0.45); }
+  .trace-summary.warn { border-color: rgba(210,153,34,0.5); }
+  .trace-summary.bad { border-color: rgba(248,81,73,0.5); }
+  .trace-timeline {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .trace-step {
+    display: grid;
+    grid-template-columns: 28px 1fr;
+    gap: 10px;
+    align-items: start;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    padding: 10px 12px;
+  }
+  .trace-step .dot {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    font-weight: 700;
+    background: var(--code-bg);
+    border: 1px solid var(--line);
+    color: var(--muted);
+  }
+  .trace-step.ok { border-color: rgba(63,185,80,0.45); }
+  .trace-step.ok .dot { color: var(--ok); border-color: var(--ok); }
+  .trace-step.warn { border-color: rgba(210,153,34,0.5); }
+  .trace-step.warn .dot { color: var(--warn); border-color: var(--warn); }
+  .trace-step.bad { border-color: rgba(248,81,73,0.5); }
+  .trace-step.bad .dot { color: var(--bad); border-color: var(--bad); }
+  .trace-step.info { border-color: rgba(88,166,255,0.45); }
+  .trace-step.info .dot { color: var(--accent-2); border-color: var(--accent); }
+  .trace-step strong {
+    display: block;
+    color: var(--text);
+  }
+  .trace-step small {
+    display: block;
+    color: var(--muted);
+    margin-top: 3px;
+    font-size: 12px;
+  }
+  .trace-output-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .trace-output-grid pre {
+    min-height: 220px;
+    max-height: 460px;
+  }
+  .trace-before-after h4 {
+    margin-top: 0;
+  }
+  @media (max-width: 1000px) {
+    .trace-shell,
+    .trace-output-grid { grid-template-columns: 1fr; }
+  }
+
+  /* Learning path */
+  .learning-shell {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    gap: 16px;
+  }
+  .lesson-list {
+    display: grid;
+    gap: 8px;
+    align-content: start;
+  }
+  .lesson-item {
+    width: 100%;
+    text-align: left;
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 7px;
+  }
+  .lesson-item .kicker {
+    display: block;
+    color: var(--muted);
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 3px;
+  }
+  .lesson-body {
+    min-height: 470px;
+  }
+  .lesson-focus {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 14px 0;
+  }
+  .focus-card {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    padding: 11px 12px;
+    font-size: 13px;
+  }
+  .focus-card b {
+    display: block;
+    color: var(--accent-2);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 3px;
+  }
+  .quiz-box {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px;
+    background: var(--code-bg);
+    margin-top: 14px;
+  }
+  .choice-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .choice {
+    width: 100%;
+    text-align: left;
+    padding: 10px 12px;
+    margin: 0;
+    border-radius: 7px;
+  }
+  .choice.correct {
+    border-color: var(--ok);
+    background: rgba(63,185,80,0.12);
+  }
+  .choice.wrong {
+    border-color: var(--bad);
+    background: rgba(248,81,73,0.1);
+  }
+  .quiz-feedback {
+    min-height: 44px;
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .quiz-feedback.ok { color: var(--ok); }
+  .quiz-feedback.bad { color: var(--bad); }
+  .lesson-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 14px;
+  }
+  .progress-track {
+    height: 8px;
+    background: var(--code-bg);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    overflow: hidden;
+    flex: 1;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0;
+    background: var(--accent);
+  }
+  @media (max-width: 900px) {
+    .learning-shell { grid-template-columns: 1fr; }
+    .lesson-body { min-height: auto; }
+    .lesson-focus { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="brand">Composer Explorer</div>
+    <a href="#overview">Overview</a>
+    <a href="#learning">Learning Path</a>
+    <a href="#trace-lab">Request Trace Lab</a>
+    <a href="#crds">The 3 CRDs</a>
+    <a href="#parser">Audience Parser</a>
+    <a href="#jwt-flow">JWT Selection Flow</a>
+    <a href="#cassandra">Cassandra Empty-Selector</a>
+    <a href="#x509-flow">X.509 Selection Flow</a>
+    <a href="#audience-modes">Audience Modes</a>
+    <a href="#sources">Value Sources</a>
+    <a href="#claims">Claim Mutations</a>
+    <a href="#templates">JSON Templates</a>
+    <a href="#aws-sts">AWS STS Compatibility</a>
+    <a href="#scenarios">Scenarios Catalog</a>
+    <a href="#fail-closed">Fail-Closed Reference</a>
+  </nav>
+
+  <main>
+    <section id="overview">
+      <h1>Generic Credential Composer</h1>
+      <p style="color: var(--muted)">An interactive explorer for <code>designs/generic-credential-composer-design.md</code>. Click around — the parser, the flow visualizer, and the audience modes are all live.</p>
+
+      <div class="panel">
+        <h3>The one-paragraph summary</h3>
+        <p>A SPIRE workload asks for an SVID (a JWT or X.509 certificate). A <b>ClusterCredentialProfile</b> is a recipe for shaping that SVID — what claims, what audience, what subject fields. The composer picks <i>which</i> profile to apply by looking at the <b>ClusterAccessGrant</b> for the workload: if a grant says <code>credentialProfileRef: foo</code>, that's the profile. No grant says it? The request either uses built-in Aurora/Cassandra behavior or passes through unchanged. Anything ambiguous, malformed, or missing — <b>fail closed</b>.</p>
+      </div>
+
+      <div class="grid-3">
+        <div class="panel">
+          <h4>Trigger</h4>
+          <p style="margin:0">JWT requests with one DB-auth audience matching <code>SPIFFE/&lt;target&gt;:&lt;sel&gt;:&lt;sub&gt;</code>, or X.509 requests where a profile-bearing grant exists.</p>
+        </div>
+        <div class="panel">
+          <h4>Selection</h4>
+          <p style="margin:0">Explicit. A grant must reference the profile by name. No auto-matching by <code>(target, svidType)</code>.</p>
+        </div>
+        <div class="panel">
+          <h4>Defaults</h4>
+          <p style="margin:0">No DB audience &rarr; pass through. Built-in Aurora/Cassandra grant without profile &rarr; built-in behavior. Anything broken &rarr; fail closed.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="learning">
+      <h2>Learning Path <span class="pill info">guided</span></h2>
+      <p>Work through the design as a sequence of operator decisions. Each lesson ends with a check that forces the main rule into a concrete outcome.</p>
+
+      <div class="panel learning-shell">
+        <div class="lesson-list" id="lessonList"></div>
+        <div class="lesson-body">
+          <div id="lessonContent"></div>
+          <div class="lesson-footer">
+            <button id="prevLesson">Previous</button>
+            <div class="progress-track"><div class="progress-fill" id="lessonProgress"></div></div>
+            <button id="nextLesson">Next</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="trace-lab">
+      <h2>Request Trace Lab <span class="pill info">interactive</span></h2>
+      <p>Choose a JWT-SVID or X.509-SVID request. The lab follows the design rules, shows the decision trace, then renders the final issued SVID attributes or the fail-closed denial.</p>
+
+      <div class="panel trace-shell">
+        <div class="trace-side">
+          <h4 style="margin-top:0">SVID request</h4>
+          <select id="traceScenario"></select>
+          <div id="traceCase" class="trace-case"></div>
+          <h4>Selected cache snapshot</h4>
+          <div id="traceInputs" class="trace-case"></div>
+        </div>
+
+        <div>
+          <div id="traceResult" class="trace-summary"></div>
+          <h4>Decision trace</h4>
+          <div id="traceSteps" class="trace-timeline"></div>
+
+          <div class="trace-output-grid">
+            <div class="trace-before-after">
+              <h4>SPIRE-provided attributes</h4>
+              <pre id="traceBefore"></pre>
+            </div>
+            <div class="trace-before-after">
+              <h4>Final issued SVID</h4>
+              <pre id="traceAfter"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="crds">
+      <h2>The 3 CRDs</h2>
+      <p>Three Kubernetes objects participate. Click each to see a minimal example.</p>
+
+      <div class="grid-3">
+        <div class="crd-card">
+          <h4>ClusterCredentialProfile</h4>
+          <div class="role">The recipe — how to shape the SVID</div>
+          <p style="font-size: 13px; color: var(--muted); margin: 0 0 6px 0">Cluster-scoped. <code>target</code> + <code>svidType</code> + JWT or X.509 spec.</p>
+          <details>
+            <summary>schema sample</summary>
+<pre>kind: ClusterCredentialProfile
+metadata: { name: tidb-jwt }
+spec:
+  target: tidb
+  svidType: jwt
+  jwt:
+    audience: { mode: replace, ... }
+    ttl: { seconds: 3600 }
+    claims:
+      - name: db_user
+        action: set
+        valueFrom:
+          request: { subject: true }</pre>
+          </details>
+        </div>
+
+        <div class="crd-card">
+          <h4>ClusterResource</h4>
+          <div class="role">What we're authenticating against</div>
+          <p style="font-size: 13px; color: var(--muted); margin: 0 0 6px 0">Aurora, Cassandra, or <code>generic</code>. Generic resources expose selectors and free-form attributes.</p>
+          <details>
+            <summary>schema sample</summary>
+<pre>kind: ClusterResource
+metadata: { name: checkout-tidb }
+spec:
+  type: generic
+  generic:
+    target: tidb
+    selectors:
+      - { value: checkout-api-db, match: exact }
+    attributes:
+      database: checkout
+      region: us-east-1</pre>
+          </details>
+        </div>
+
+        <div class="crd-card">
+          <h4>ClusterAccessGrant</h4>
+          <div class="role">Who can access what (and with which recipe)</div>
+          <p style="font-size: 13px; color: var(--muted); margin: 0 0 6px 0">Per workload SPIFFE ID. Lists allowed targets, resources, and subjects. Optional <code>credentialProfileRef</code>.</p>
+          <details>
+            <summary>schema sample</summary>
+<pre>kind: ClusterAccessGrant
+metadata: { name: checkout-to-tidb }
+spec:
+  spiffeID: spiffe://kr/ns/checkout/sa/default
+  grants:
+    - target: tidb
+      resourceRef: checkout-tidb
+      subjects: [db-user-1]
+      svidType: jwt
+      credentialProfileRef: tidb-jwt</pre>
+          </details>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top: 14px">
+        <h3>How they connect</h3>
+        <div class="diagram">
+          <svg viewBox="0 0 700 200" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M0,0 L10,5 L0,10 Z" fill="#8b949e"/>
+              </marker>
+            </defs>
+            <rect x="20" y="60" width="170" height="80" rx="8" fill="#1c2230" stroke="#30363d"/>
+            <text x="105" y="92" text-anchor="middle" fill="#79c0ff" font-family="sans-serif" font-size="13" font-weight="700">Workload</text>
+            <text x="105" y="112" text-anchor="middle" fill="#8b949e" font-family="monospace" font-size="11">SPIFFE ID</text>
+
+            <rect x="265" y="20" width="170" height="60" rx="8" fill="#1c2230" stroke="#30363d"/>
+            <text x="350" y="46" text-anchor="middle" fill="#79c0ff" font-family="sans-serif" font-size="13" font-weight="700">ClusterAccessGrant</text>
+            <text x="350" y="62" text-anchor="middle" fill="#8b949e" font-family="monospace" font-size="11">grants[]</text>
+
+            <rect x="265" y="120" width="170" height="60" rx="8" fill="#1c2230" stroke="#30363d"/>
+            <text x="350" y="146" text-anchor="middle" fill="#79c0ff" font-family="sans-serif" font-size="13" font-weight="700">ClusterResource</text>
+            <text x="350" y="162" text-anchor="middle" fill="#8b949e" font-family="monospace" font-size="11">aurora | cassandra | generic</text>
+
+            <rect x="510" y="70" width="170" height="60" rx="8" fill="#1c2230" stroke="#30363d"/>
+            <text x="595" y="96" text-anchor="middle" fill="#79c0ff" font-family="sans-serif" font-size="13" font-weight="700">ClusterCredentialProfile</text>
+            <text x="595" y="112" text-anchor="middle" fill="#8b949e" font-family="monospace" font-size="11">jwt | x509</text>
+
+            <line x1="190" y1="100" x2="265" y2="50" stroke="#8b949e" stroke-width="1.5" marker-end="url(#arr)"/>
+            <text x="208" y="68" fill="#8b949e" font-family="sans-serif" font-size="10">spiffeID</text>
+
+            <line x1="350" y1="80" x2="350" y2="118" stroke="#8b949e" stroke-width="1.5" marker-end="url(#arr)"/>
+            <text x="358" y="103" fill="#8b949e" font-family="sans-serif" font-size="10">resourceRef</text>
+
+            <line x1="435" y1="50" x2="510" y2="92" stroke="#8b949e" stroke-width="1.5" marker-end="url(#arr)"/>
+            <text x="448" y="62" fill="#8b949e" font-family="sans-serif" font-size="10">credentialProfileRef</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <section id="parser">
+      <h2>Audience Parser <span class="pill info">interactive</span></h2>
+      <p>A workload puts strings in the JWT's <code>aud</code> field. The composer scans for any audience that starts with <code>SPIFFE/</code> (case-insensitive ASCII). One match drives composition; zero is fine; more than one fails closed.</p>
+
+      <div class="panel">
+        <label style="font-size: 13px; color: var(--muted)">Try an audience string:</label>
+        <input id="parserInput" type="text" value="SPIFFE/tidb:host%3A4000:db-user-1" />
+        <div style="margin-top:8px">
+          <button class="preset" onclick="setParser('SPIFFE/tidb:checkout-api-db:db-user-1')">happy path</button>
+          <button class="preset" onclick="setParser('spiffe/aurora:my-cluster.us-east-1.rds.amazonaws.com:app_reader')">lowercase prefix</button>
+          <button class="preset" onclick="setParser('SpiFfe/cassandra::svc')">Cassandra empty-sel</button>
+          <button class="preset" onclick="setParser('SPIFFE/tidb:host%3A4000:user')">percent-encoded colon</button>
+          <button class="preset" onclick="setParser('spiffe/tidb:user+name:db+user')">literal +</button>
+          <button class="preset" onclick="setParser('spiffe/tidb:%252F:user')">double-encoded</button>
+          <button class="preset" onclick="setParser('SPIFFE/Aurora:db:user')">uppercase target (bad)</button>
+          <button class="preset" onclick="setParser('SPIFFE/tidb:db:')">empty subject (bad)</button>
+          <button class="preset" onclick="setParser('SPIFFE/tidb:db:user:extra')">extra colon (bad)</button>
+          <button class="preset" onclick="setParser('SPIFFE/123456789012')">reserved sibling (bad)</button>
+          <button class="preset" onclick="setParser('spiffe://example.org/ns/foo')">SPIFFE URI (not DB)</button>
+          <button class="preset" onclick="setParser('https://app.example/api')">non-SPIFFE (not DB)</button>
+        </div>
+        <div id="parserOutput"></div>
+      </div>
+    </section>
+
+    <section id="jwt-flow">
+      <h2>JWT Selection Flow <span class="pill info">interactive walkthrough</span></h2>
+      <p>For each scenario, executed steps glow blue, the landing step glows green/red/yellow.</p>
+
+      <div class="legend">
+        <span><span class="swatch" style="background:#1f6feb"></span>step executed</span>
+        <span><span class="swatch" style="background:var(--ok)"></span>compose / authorized</span>
+        <span><span class="swatch" style="background:var(--warn)"></span>pass-through</span>
+        <span><span class="swatch" style="background:var(--bad)"></span>fail closed</span>
+      </div>
+
+      <div class="panel">
+        <div style="margin-bottom: 10px">
+          <button class="preset" data-jwt="happy">happy: 1 audience &rarr; profile composes</button>
+          <button class="preset" data-jwt="no-db">no DB audience &rarr; pass through</button>
+          <button class="preset" data-jwt="malformed">malformed SPIFFE/ &rarr; fail closed</button>
+          <button class="preset" data-jwt="two-db">two DB audiences &rarr; fail closed</button>
+          <button class="preset" data-jwt="reserved-sibling">reserved sibling &rarr; fail closed</button>
+          <button class="preset" data-jwt="unknown-resource">unknown generic resource &rarr; fail closed</button>
+          <button class="preset" data-jwt="no-grant">no grant &rarr; fail closed</button>
+          <button class="preset" data-jwt="missing-profile">profile missing &rarr; fail closed</button>
+          <button class="preset" data-jwt="profile-mismatch">profile target mismatch &rarr; fail closed</button>
+          <button class="preset" data-jwt="ambiguous-profile">2 profile-bearing grants &rarr; fail closed</button>
+          <button class="preset" data-jwt="builtin-aurora">built-in Aurora (no profile) &rarr; built-in</button>
+          <button class="preset" data-jwt="generic-no-profile">generic, no profile-bearing grant &rarr; pass through</button>
+        </div>
+        <div id="jwtFlowDesc" style="font-size:13px; color:var(--muted); margin-bottom:10px"></div>
+        <div id="jwtFlow" class="flow"></div>
+      </div>
+    </section>
+
+    <section id="cassandra">
+      <h2>The Cassandra Empty-Selector Branch</h2>
+      <p><code>SPIFFE/cassandra::&lt;subject&gt;</code> is the legacy "any allowed Cassandra cluster" convention. It does <i>not</i> select a single resource, so it cannot use a profile. If you also have a profile-bearing Cassandra grant for the same workload+subject, the request fails closed — the system refuses to silently fall back to built-in.</p>
+
+      <div class="panel">
+        <h4>Branch logic</h4>
+        <div class="flow">
+          <div class="step"><div class="num">1</div><div class="body"><strong>Skip generic resource resolution</strong><small>No single resource is selected with an empty selector.</small></div></div>
+          <div class="step"><div class="num">2</div><div class="body"><strong>Resolve workload grants</strong></div></div>
+          <div class="step land-bad"><div class="num">3</div><div class="body"><strong>If any otherwise-matching profile-bearing Cassandra grant applies — fail closed</strong><small>"Otherwise matching" means: same workload SPIFFE ID, <code>target: cassandra</code>, <code>svidType: jwt</code>, non-empty <code>credentialProfileRef</code>, contains the requested subject.</small></div></div>
+          <div class="step land"><div class="num">4</div><div class="body"><strong>Otherwise — built-in profileless Cassandra</strong></div></div>
+        </div>
+
+        <h4>What this prevents</h4>
+        <p>If you migrate Cassandra to use a profile, profileless empty-selector requests for the same subject must also be moved off the empty-selector pattern at the same time. The system won't silently honor the legacy path while a stricter rule exists.</p>
+      </div>
+    </section>
+
+    <section id="x509-flow">
+      <h2>X.509 Selection Flow <span class="pill info">interactive</span></h2>
+      <p>X.509 has no audience, so selection is grant-driven. <b>At most one</b> profile-bearing X.509 grant per workload SPIFFE ID — anything more disables certificate issuance for that workload until the ambiguity is removed.</p>
+
+      <div class="panel">
+        <div style="margin-bottom: 10px">
+          <button class="preset" data-x509="zero">zero profile-bearing grants &rarr; pass through</button>
+          <button class="preset" data-x509="one">exactly one valid &rarr; compose</button>
+          <button class="preset" data-x509="two">two valid &rarr; fail closed</button>
+          <button class="preset" data-x509="one-bad">one valid + one invalid &rarr; fail closed</button>
+        </div>
+        <div id="x509FlowDesc" style="font-size:13px; color:var(--muted); margin-bottom:10px"></div>
+        <div id="x509Flow" class="flow"></div>
+      </div>
+    </section>
+
+    <section id="audience-modes">
+      <h2>Audience Modes <span class="pill info">interactive</span></h2>
+      <p>Three modes for <code>jwt.audience</code>. Each preserves non-SPIFFE audiences. <code>replace</code> only swaps out the <i>selected</i> DB audience, not other audiences.</p>
+
+      <div class="panel">
+        <div class="grid-2">
+          <div>
+            <h4>Mode</h4>
+            <select id="modeSelect">
+              <option value="preserve">preserve (default)</option>
+              <option value="append" selected>append</option>
+              <option value="replace">replace</option>
+            </select>
+            <h4 style="margin-top:14px">Profile values to add</h4>
+            <textarea id="modeValues">checkout-api-db-user-1
+SPIFFE/123456789012</textarea>
+            <small style="color:var(--muted)">one per line; empty values fail closed</small>
+          </div>
+          <div>
+            <h4>Requested aud (comma-separated)</h4>
+            <textarea id="modeReq">SPIFFE/tidb:checkout-api-db:db-user-1
+https://app.example/api</textarea>
+            <h4 style="margin-top:14px">Emitted aud</h4>
+            <div id="modeOut" class="mode-output"></div>
+          </div>
+        </div>
+        <h4 style="margin-top:18px">Mode rules</h4>
+        <table>
+          <tr><th>Mode</th><th>values</th><th>azp</th><th>Effect</th></tr>
+          <tr><td><code>preserve</code></td><td>must be empty</td><td>must be empty</td><td>aud unchanged</td></tr>
+          <tr><td><code>append</code></td><td>required</td><td>optional</td><td>preserve all + append + dedupe</td></tr>
+          <tr><td><code>replace</code></td><td>required</td><td>optional</td><td>swap selected DB aud, keep siblings, dedupe</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <section id="sources">
+      <h2>Value Sources</h2>
+      <p>The composer doesn't run templates or CEL — it pulls from a finite set of structured sources. Each <code>ValueSource</code> picks exactly one <i>family</i>, and inside that family, exactly one field.</p>
+
+      <div class="panel">
+        <table>
+          <tr><th>Source</th><th>JWT</th><th>X.509</th><th>Notes</th></tr>
+          <tr><td><code>workload.spiffeID</code></td><td>✓</td><td>✓</td><td>Full ID</td></tr>
+          <tr><td><code>workload.trustDomain</code></td><td>✓</td><td>✓</td><td>From SPIFFE ID</td></tr>
+          <tr><td><code>workload.path</code></td><td>✓</td><td>✓</td><td>Path only</td></tr>
+          <tr><td><code>workload.pathLastSegment</code></td><td>✓</td><td>✓</td><td>Or "" if no segment</td></tr>
+          <tr><td><code>workload.k8sNamespace</code></td><td>✓</td><td>✓</td><td>From <code>/ns/X/sa/Y</code></td></tr>
+          <tr><td><code>workload.k8sServiceAccount</code></td><td>✓</td><td>✓</td><td>From <code>/ns/X/sa/Y</code></td></tr>
+          <tr><td><code>workload.sourceIdentity</code></td><td>✓</td><td>✓</td><td>For AWS STS: not <code>aws:</code> prefixed, 2-64 chars after sanitization</td></tr>
+          <tr><td><code>request.rawAudience</code></td><td>✓</td><td>—</td><td>Exact selected DB-aud string</td></tr>
+          <tr><td><code>request.target</code></td><td>✓</td><td>—</td><td>From parsed audience</td></tr>
+          <tr><td><code>request.selector</code></td><td>✓</td><td>—</td><td>Decoded selector</td></tr>
+          <tr><td><code>request.subject</code></td><td>✓</td><td>—</td><td>Decoded subject</td></tr>
+          <tr><td><code>resource.name</code></td><td>✓</td><td>✓</td><td>k8s metadata.name</td></tr>
+          <tr><td><code>resource.target</code></td><td>✓</td><td>✓</td><td>built-in type or generic target</td></tr>
+          <tr><td><code>resource.selector</code></td><td>✓</td><td>limited</td><td>X.509 needs exactly one unambiguous selector</td></tr>
+          <tr><td><code>resource.awsAccountID</code></td><td>✓</td><td>✓</td><td>typed Aurora resource only</td></tr>
+          <tr><td><code>resource.roleARN</code></td><td>✓</td><td>✓</td><td>typed only</td></tr>
+          <tr><td><code>resource.region</code></td><td>✓</td><td>✓</td><td>typed only</td></tr>
+          <tr><td><code>resource.auroraClusterResourceID</code></td><td>✓</td><td>✓</td><td>Aurora only</td></tr>
+          <tr><td><code>resource.blueGreenAlternateClusterResourceID</code></td><td>✓</td><td>✓</td><td>"" if no active alternate</td></tr>
+          <tr><td><code>resource.blueGreenMode</code></td><td>✓</td><td>✓</td><td><code>enabled</code> or <code>""</code></td></tr>
+          <tr><td><code>resourceAttribute.&lt;name&gt;</code></td><td>✓</td><td>✓</td><td>generic attributes</td></tr>
+          <tr><td><code>grant.resourceRef</code></td><td>✓</td><td>✓</td><td></td></tr>
+          <tr><td><code>grant.subjects</code></td><td>JSON-only</td><td>—</td><td>array-valued; invalid in string contexts &amp; X.509</td></tr>
+          <tr><td><code>grantAttribute.&lt;name&gt;</code></td><td>✓</td><td>✓</td><td>profile input data on the grant</td></tr>
+          <tr><td><code>claim.&lt;name&gt;</code></td><td>✓</td><td>—</td><td>read claim as left by prior mutations</td></tr>
+        </table>
+
+        <h4>Composition</h4>
+        <ul>
+          <li><b>TemplateValue</b>: exactly one of <code>value</code>, <code>valueFrom</code>, or <code>parts</code></li>
+          <li><b>parts / valueParts</b>: ordered string concatenation, no implicit separators — <code>{value: "-"}</code> for a dash</li>
+          <li><b>Missing string source</b> &rarr; <code>""</code>; whether <code>""</code> is allowed depends on context</li>
+          <li><b>Audience values, azp, X.509 fields, DNS SANs</b>: must be non-empty &rarr; fail closed if empty</li>
+          <li><b>Claims</b>: may write <code>""</code> unless <code>omitIfEmpty: true</code></li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="claims">
+      <h2>JWT Claim Mutations</h2>
+      <p>Claims are mutated in order. Reserved claims (<code>sub</code>, <code>iss</code>, <code>iat</code>, <code>exp</code>, <code>aud</code>, <code>azp</code>, <code>nbf</code>, <code>jti</code>) cannot be mutated directly — <code>exp</code> and <code>aud</code> have their own dedicated fields.</p>
+
+      <div class="panel">
+        <h4>Action matrix</h4>
+        <table>
+          <tr><th>Action</th><th>Allowed value fields</th><th>Rejected</th><th>omitIfEmpty</th><th>Semantics</th></tr>
+          <tr>
+            <td><code>set</code></td>
+            <td>exactly one of <code>value</code>, <code>valueFrom</code>, <code>valueParts</code>, <code>valueTemplate</code></td>
+            <td><code>values</code></td>
+            <td>true: skip if empty<br>false: write empty</td>
+            <td>Replace claim with evaluated value</td>
+          </tr>
+          <tr>
+            <td><code>append</code></td>
+            <td><code>values</code> (≥1 item)</td>
+            <td>everything else</td>
+            <td>true: skip empty entries<br>false: append <code>""</code></td>
+            <td>Normalize string &rarr; array, then append. Existing object &rarr; fail closed. Existing array w/ non-string &rarr; fail closed. No de-dup.</td>
+          </tr>
+          <tr>
+            <td><code>delete</code></td>
+            <td>none</td>
+            <td>all value fields</td>
+            <td>ignored</td>
+            <td>Remove claim if present</td>
+          </tr>
+        </table>
+
+        <h4>append normalization example</h4>
+<pre>claims:
+  - { name: foo, action: set, value: "x" }
+  - { name: foo, action: append, values: [{ value: "y" }] }
+
+emitted: foo == ["x", "y"]   // not "xy", not "y"</pre>
+
+        <h4>claim.&lt;name&gt; reads prior state</h4>
+<pre>claims:
+  - { name: foo, action: set, value: "bar" }
+  - { name: baz, action: set, valueFrom: { claim: { name: foo } } }
+
+emitted: baz == "bar"</pre>
+
+        <h4>JWT TTL — only <code>shortenExpOnly</code></h4>
+        <ul>
+          <li><code>exp = min(existingExp, iat + seconds)</code> with overflow-safe integer math</li>
+          <li>Cannot extend a token's lifetime</li>
+          <li>Requires existing numeric integer <code>iat</code> and <code>exp</code> — fractional or missing &rarr; fail closed</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="templates">
+      <h2>JSON Templates (valueTemplate)</h2>
+      <p>For nested-object claims like AWS STS session tags. Each <code>JSONTemplate</code> node sets exactly one of: <code>value</code>, <code>valueFrom</code>, <code>parts</code>, <code>object</code>, <code>array</code>.</p>
+
+      <div class="panel">
+        <h4>The Aurora session-tags template</h4>
+<pre>claims:
+  - name: https://aws.amazon.com/tags
+    action: set
+    valueTemplate:
+      object:
+        principal_tags:
+          object:
+            Target:  { array: [{ valueFrom: { request: { target: true } } }] }
+            DB:      { array: [{ valueFrom: { resource: { auroraClusterResourceID: true } } }] }
+            DBuser:  { array: [{ valueFrom: { request: { subject: true } } }] }
+            BGDB:
+              omitIfEmpty: true
+              array:
+                - omitIfEmpty: true
+                  valueFrom: { resource: { blueGreenAlternateClusterResourceID: true } }
+            BGMode:
+              omitIfEmpty: true
+              array:
+                - omitIfEmpty: true
+                  valueFrom: { resource: { blueGreenMode: true } }</pre>
+
+        <h4>omitIfEmpty cascading</h4>
+        <p>"Empty" means <code>""</code>, <code>null</code>, <code>[]</code>, or <code>{}</code>. Numbers and booleans are never empty.</p>
+        <ul>
+          <li>Empty &rarr; child is removed from its parent object/array</li>
+          <li>Parent becomes empty if all children are removed &rarr; recursively eligible to be omitted</li>
+          <li>Root claim is skipped only when <code>ClaimMutationSpec.omitIfEmpty: true</code></li>
+        </ul>
+
+        <h4>Example outcomes</h4>
+        <table>
+          <tr><th>Active blue-green?</th><th>Emitted claim</th></tr>
+          <tr><td>Yes</td><td><code>{principal_tags: {Target: [...], DB: [...], DBuser: [...], BGDB: [...], BGMode: ["enabled"]}}</code></td></tr>
+          <tr><td>No</td><td><code>{principal_tags: {Target: [...], DB: [...], DBuser: [...]}}</code></td></tr>
+        </table>
+
+        <h4>Empty containers vs omitted fields</h4>
+        <p>Explicit <code>object: {}</code> and <code>array: []</code> are valid literal empty containers — they are not the same as omitting the field. With outer <code>omitIfEmpty: false</code>, <code>{}</code> and <code>[]</code> are written as-is.</p>
+
+        <h4>Literal null</h4>
+        <p>Not supported in v1. Use <code>action: delete</code> to remove a claim. Runtime <code>null</code> from <code>claim.&lt;missing&gt;</code> in JSON contexts is allowed.</p>
+      </div>
+    </section>
+
+    <section id="aws-sts">
+      <h2>AWS STS Compatibility</h2>
+      <p>A profile is "AWS STS-compatible" if <code>spec.compatibility.awsSTS: true</code>. The flag is required (not auto-detected as merely advisory) when any of these <i>syntactic</i> shapes appear in the profile:</p>
+
+      <div class="panel">
+        <ul>
+          <li>Claim name <code>target_role_arn</code></li>
+          <li>Claim name <code>https://aws.amazon.com/source_identity</code></li>
+          <li>Claim name <code>https://aws.amazon.com/tags</code></li>
+          <li><code>resource.awsAccountID</code> in <code>jwt.audience.values</code> or <code>jwt.audience.authorizedParty</code></li>
+          <li><code>resource.roleARN</code></li>
+          <li><code>resource.auroraClusterResourceID</code></li>
+          <li><code>resource.blueGreenAlternateClusterResourceID</code></li>
+          <li><code>resource.blueGreenMode</code></li>
+          <li><code>workload.sourceIdentity</code> used in a <code>https://aws.amazon.com/source_identity</code> claim</li>
+        </ul>
+
+        <p><b>Not detected:</b> arbitrary literals or grant/resource attributes that <i>happen</i> to look STS-shaped. Validation is syntactic in v1.</p>
+
+        <p>Built-in profileless Aurora is AWS STS-compatible by definition; the flag does not apply to built-in.</p>
+
+        <p>AWS STS-compatible profiles also require:</p>
+        <ul>
+          <li>Source identity must not start with <code>aws:</code> (case-insensitive) before sanitization &rarr; fail closed</li>
+          <li>After sanitizing chars outside <code>[A-Za-z0-9+=,.@_-]</code> to <code>_</code>, length must be 2–64 &rarr; fail closed otherwise</li>
+          <li><code>iat</code> and <code>exp</code> must serialize as JSON integers, not floats — integration test required</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="scenarios">
+      <h2>Scenarios Catalog</h2>
+      <p>All ~80 cases from the design's required-tests table. Filter by category or search.</p>
+
+      <div class="legend">
+        <span><span class="swatch" style="background:var(--ok)"></span>compose / accepted</span>
+        <span><span class="swatch" style="background:var(--warn)"></span>pass-through</span>
+        <span><span class="swatch" style="background:var(--bad)"></span>fail-closed / invalid</span>
+      </div>
+
+      <div class="scenario-toolbar">
+        <input id="scnSearch" type="text" placeholder="search cases…"/>
+        <select id="scnCat"><option value="">all categories</option></select>
+        <select id="scnExpect">
+          <option value="">all outcomes</option>
+          <option value="ok">compose/accepted</option>
+          <option value="warn">pass-through</option>
+          <option value="bad">fail-closed/invalid</option>
+        </select>
+        <span style="color:var(--muted); font-size:12px" id="scnCount"></span>
+      </div>
+      <div id="scnList"></div>
+    </section>
+
+    <section id="fail-closed">
+      <h2>Fail-Closed Reference</h2>
+      <p>Quick lookup for "what does the composer reject and when?"</p>
+
+      <div class="panel">
+        <h3>Static profile invalid (Kubernetes status condition)</h3>
+        <ul>
+          <li>Reserved claim mutation</li>
+          <li><code>authorizedParty</code> or <code>values</code> with <code>mode: preserve</code></li>
+          <li>Statically empty <code>jwt.audience.values</code> or <code>authorizedParty</code></li>
+          <li>AWS STS-shaped profile without <code>compatibility.awsSTS: true</code></li>
+          <li>Invalid action/value-field combinations</li>
+          <li>Zero-item <code>parts</code>, <code>valueParts</code>, <code>values</code></li>
+          <li>More than one source family in a <code>ValueSource</code></li>
+          <li>Invalid <code>JSONTemplate</code> node (zero or &gt;1 of value/valueFrom/parts/object/array)</li>
+          <li><code>grant.subjects</code> in string contexts or X.509 fields</li>
+          <li><code>request.*</code> or <code>claim.*</code> in X.509 profiles</li>
+          <li>Statically invalid DNS SAN templates</li>
+          <li>Static empty X.509 subject/SAN templates</li>
+        </ul>
+
+        <h3>Cross-resource invalid (metric/log only — no single-profile owner)</h3>
+        <ul>
+          <li>Grant references missing profile</li>
+          <li><code>endpoints</code> on a profile-bearing grant</li>
+          <li>Profile target mismatch with grant</li>
+          <li>Profile SVID type mismatch with <code>grant.svidType</code></li>
+          <li>Empty <code>grant.svidType</code> when <code>credentialProfileRef</code> is set</li>
+          <li>Ambiguous generic <code>(target, selector)</code> resources</li>
+          <li>Empty / duplicate / over-limit / invalid <code>Grant.subjects</code> entries</li>
+        </ul>
+
+        <h3>Request-time fail closed</h3>
+        <ul>
+          <li>Required profile missing/invalid at request time</li>
+          <li>Malformed, duplicated, or unknown-target DB-auth audience</li>
+          <li>Requested <code>aud</code> exceeds 64 entries</li>
+          <li>Encoded selector/subject &gt; 1024 bytes; decoded &gt; 512 scalars</li>
+          <li>Invalid percent-encoding or invalid UTF-8 after decode</li>
+          <li>Decoded selector or subject is empty, contains NUL, or C0/C1/DEL controls</li>
+          <li>Generic selector ambiguous or unknown</li>
+          <li>Multiple profile-bearing X.509 grants for same workload SPIFFE ID</li>
+          <li>Any profile-bearing X.509 grant invalid for the workload</li>
+          <li><code>append</code> targets non-string non-array claim</li>
+          <li><code>append</code> targets array w/ non-string element</li>
+          <li><code>claim.*</code> in string composition resolves to object/array</li>
+          <li>Dynamic audience/azp/CN/Org/OU/DNS-SAN evaluates to empty</li>
+          <li>Composed audience &gt; 512 chars</li>
+          <li>X.509 CN/Org/OU/DNS-SAN over configured limit</li>
+          <li>Generated JSON claim &gt; 16 KiB encoded</li>
+          <li>DNS SAN value invalid (wildcard, trailing dot, underscore, IP, &gt;253 octets)</li>
+          <li>TTL configured but <code>iat</code>/<code>exp</code> missing/non-integer</li>
+          <li><code>iat + ttl.seconds</code> overflows</li>
+          <li>X.509 <code>resource.selector</code> on resource without exactly one selector</li>
+          <li>AWS STS source identity starts with <code>aws:</code> or sanitized length out of [2,64]</li>
+          <li>Required typed <code>resource.*</code> source unavailable</li>
+          <li>Required <code>grantAttribute.*</code>/<code>resourceAttribute.*</code> missing in non-optional context</li>
+        </ul>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+// =====================================================
+// Audience parser
+// =====================================================
+const PARSER_RE = /^[sS][pP][iI][fF][fF][eE]\/([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?):([^:]+):([^:]+)$/;
+const CASS_EMPTY_RE = /^[sS][pP][iI][fF][fF][eE]\/(cassandra)::([^:]+)$/;
+const PREFIX_RE = /^[sS][pP][iI][fF][fF][eE]\//;
+
+function pctDecodeOnce(s) {
+  // URI percent decoding, single pass; '+' is literal.
+  // Throws on invalid escape or invalid UTF-8.
+  const bytes = [];
+  for (let i = 0; i < s.length; ) {
+    const c = s.charCodeAt(i);
+    if (c === 0x25) { // %
+      if (i + 2 >= s.length) throw new Error("truncated percent escape");
+      const hex = s.slice(i+1, i+3);
+      if (!/^[0-9a-fA-F]{2}$/.test(hex)) throw new Error("invalid percent escape");
+      bytes.push(parseInt(hex, 16));
+      i += 3;
+    } else if (c < 0x80) {
+      bytes.push(c);
+      i++;
+    } else {
+      // encode as UTF-8 bytes
+      const enc = new TextEncoder().encode(s[i]);
+      for (const b of enc) bytes.push(b);
+      i++;
+    }
+  }
+  // Validate UTF-8
+  const u8 = new Uint8Array(bytes);
+  let decoded;
+  try {
+    decoded = new TextDecoder("utf-8", { fatal: true }).decode(u8);
+  } catch (e) {
+    throw new Error("invalid UTF-8 after decode");
+  }
+  // Reject NUL, C0, C1, DEL
+  for (const ch of decoded) {
+    const cp = ch.codePointAt(0);
+    if (cp === 0 || (cp >= 0x01 && cp <= 0x1F) || cp === 0x7F || (cp >= 0x80 && cp <= 0x9F)) {
+      throw new Error("control character in decoded value");
+    }
+  }
+  if (decoded.length === 0) throw new Error("empty decoded value");
+  return decoded;
+}
+
+function parseAudience(s) {
+  if (!PREFIX_RE.test(s)) {
+    return { kind: "not-db", reason: "no SPIFFE/ prefix" };
+  }
+  const cass = CASS_EMPTY_RE.exec(s);
+  if (cass) {
+    let subject;
+    try { subject = pctDecodeOnce(cass[2]); }
+    catch (e) { return { kind: "fail", reason: "subject: " + e.message }; }
+    return { kind: "cass-empty", target: "cassandra", selector: "", subject, raw: s };
+  }
+  const m = PARSER_RE.exec(s);
+  if (!m) {
+    return { kind: "fail", reason: "does not match SPIFFE/&lt;target&gt;:&lt;sel&gt;:&lt;sub&gt;" };
+  }
+  const target = m[1];
+  let selector, subject;
+  try { selector = pctDecodeOnce(m[2]); }
+  catch (e) { return { kind: "fail", reason: "selector: " + e.message }; }
+  try { subject = pctDecodeOnce(m[3]); }
+  catch (e) { return { kind: "fail", reason: "subject: " + e.message }; }
+  return { kind: "ok", target, selector, subject, raw: s };
+}
+
+function setParser(s) {
+  document.getElementById("parserInput").value = s;
+  renderParser();
+}
+
+function renderParser() {
+  const s = document.getElementById("parserInput").value;
+  const out = document.getElementById("parserOutput");
+  const r = parseAudience(s);
+  let html = '<div class="parser-result">';
+  html += `<div class="lbl">Input</div><div class="val">${escape(s)}</div>`;
+  html += `<div class="lbl">Prefix match</div><div class="val ${PREFIX_RE.test(s) ? "ok" : "info"}">${PREFIX_RE.test(s) ? "yes (case-insensitive SPIFFE/)" : "no"}</div>`;
+  if (r.kind === "ok") {
+    html += `<div class="lbl">Target</div><div class="val ok">${escape(r.target)}</div>`;
+    html += `<div class="lbl">Selector (decoded)</div><div class="val ok">${escape(r.selector)}</div>`;
+    html += `<div class="lbl">Subject (decoded)</div><div class="val ok">${escape(r.subject)}</div>`;
+    html += `<div class="lbl">Outcome</div><div class="val ok">✓ valid DB-auth audience</div>`;
+  } else if (r.kind === "cass-empty") {
+    html += `<div class="lbl">Target</div><div class="val ok">${escape(r.target)}</div>`;
+    html += `<div class="lbl">Selector</div><div class="val warn">(empty — Cassandra special branch)</div>`;
+    html += `<div class="lbl">Subject (decoded)</div><div class="val ok">${escape(r.subject)}</div>`;
+    html += `<div class="lbl">Outcome</div><div class="val warn">✓ valid Cassandra empty-selector — built-in only, no profile allowed</div>`;
+  } else if (r.kind === "fail") {
+    html += `<div class="lbl">Outcome</div><div class="val bad">✗ malformed DB-auth attempt &mdash; ${escape(r.reason)} &mdash; <b>fail closed</b></div>`;
+  } else {
+    html += `<div class="lbl">Outcome</div><div class="val info">— not a DB-auth audience (passes through unchanged)</div>`;
+  }
+  html += '</div>';
+  out.innerHTML = html;
+}
+
+function escape(s) {
+  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+document.getElementById("parserInput").addEventListener("input", renderParser);
+renderParser();
+
+// =====================================================
+// JWT flow visualizer
+// =====================================================
+const JWT_STEPS = [
+  ["Extract requested aud list", "From SPIRE-provided aud claim."],
+  ["Identify DB-auth audiences", "Match case-insensitive SPIFFE/ prefix."],
+  ["Reject malformed reserved-prefix attempts", "Anything starting with SPIFFE/ that doesn't parse."],
+  ["If zero DB-auth audiences → pass through", "Audience without SPIFFE/ stays unchanged."],
+  ["If &gt;1 DB-auth audience → fail closed", "Including duplicates and case-variant duplicates."],
+  ["Parse the single audience", "→ target, selector, subject (percent-decoded)."],
+  ["Resolve resource (or Cassandra empty-sel branch)", "Generic: by (target, selector). Built-ins: target-specific."],
+  ["Resolve workload grants", "By workload SPIFFE ID."],
+  ["Find matching grants", "target × subject × svidType=jwt × resource."],
+  ["If zero matching grants → fail closed", ""],
+  ["If exactly one profile-bearing grant → use that profile", "Selected by credentialProfileRef."],
+  ["If profile missing/invalid/mismatched → fail closed", "No silent fallback to built-in."],
+  ["If &gt;1 profile-bearing grant → fail closed", "Even if they reference the same profile."],
+  ["No profile-bearing grant + built-in target → built-in", "Aurora/Cassandra default behavior."],
+  ["No profile-bearing grant + generic → pass-through", "Authorize, return original claims."],
+];
+
+const JWT_PRESETS = {
+  "happy":          { exec: [1,2,3,4,5,6,7,8,9,11], land: [11], type: "land",     desc: "Single SPIFFE/tidb:db:user, one profile-bearing grant matches. The composer applies the referenced profile." },
+  "no-db":          { exec: [1,2,3,4],              land: [4],  type: "land-warn",desc: "aud is just [\"https://app.example/api\"]. No SPIFFE/ prefix anywhere → pass through." },
+  "malformed":      { exec: [1,2,3],                land: [3],  type: "land-bad", desc: "aud contains \"SPIFFE/Aurora:db:user\" — uppercase target violates the regex. Reserved prefix + bad parse → fail closed." },
+  "two-db":         { exec: [1,2,3,4,5],            land: [5],  type: "land-bad", desc: "aud has both SPIFFE/tidb:db:user and spiffe/tidb:db:user. Two DB-auth audiences (case-variant duplicates count) → fail closed." },
+  "reserved-sibling":{exec: [1,2,3],                land: [3],  type: "land-bad", desc: "aud has [\"SPIFFE/tidb:db:u\", \"SPIFFE/123456789012\"]. The sibling looks like a reserved-prefix attempt but doesn't parse → fail closed." },
+  "unknown-resource":{exec: [1,2,3,4,5,6,7],        land: [7],  type: "land-bad", desc: "Generic target tidb, selector \"unknown-db\" — no ClusterResource has that selector → fail closed." },
+  "no-grant":       { exec: [1,2,3,4,5,6,7,8,9,10], land: [10], type: "land-bad", desc: "Resource resolves but no grant matches the workload + subject + target → fail closed." },
+  "missing-profile":{ exec: [1,2,3,4,5,6,7,8,9,11,12], land: [12], type: "land-bad", desc: "Grant references credentialProfileRef: missing-name. Profile not in cache → fail closed." },
+  "profile-mismatch":{exec: [1,2,3,4,5,6,7,8,9,11,12], land: [12], type: "land-bad", desc: "Grant target=aurora, but referenced profile.target=tidb → fail closed." },
+  "ambiguous-profile":{exec:[1,2,3,4,5,6,7,8,9,13], land: [13], type: "land-bad", desc: "Two grants both have credentialProfileRef set, both match request → fail closed." },
+  "builtin-aurora": { exec: [1,2,3,4,5,6,7,8,9,14], land: [14], type: "land",     desc: "Aurora request, matching grant has no credentialProfileRef → built-in Aurora composition." },
+  "generic-no-profile":{exec:[1,2,3,4,5,6,7,8,9,15],land: [15], type: "land-warn",desc: "Generic target with matching profileless grant → authorize and pass-through (no mutation)." },
+};
+
+function renderJwtFlow(preset) {
+  const cfg = JWT_PRESETS[preset];
+  const root = document.getElementById("jwtFlow");
+  document.getElementById("jwtFlowDesc").innerHTML = cfg ? `<b>Scenario:</b> ${cfg.desc}` : "";
+  let html = "";
+  for (let i = 0; i < JWT_STEPS.length; i++) {
+    const num = i + 1;
+    let cls = "step";
+    if (cfg) {
+      if (cfg.land.includes(num)) cls += " " + cfg.type;
+      else if (cfg.exec.includes(num)) cls += " exec";
+      else cls += " skipped";
+    }
+    html += `<div class="${cls}"><div class="num">${num}</div><div class="body"><strong>${JWT_STEPS[i][0]}</strong><small>${JWT_STEPS[i][1]}</small></div></div>`;
+  }
+  root.innerHTML = html;
+  document.querySelectorAll('button[data-jwt]').forEach(b => b.classList.toggle("active", b.dataset.jwt === preset));
+}
+document.querySelectorAll('button[data-jwt]').forEach(b => b.addEventListener("click", () => renderJwtFlow(b.dataset.jwt)));
+renderJwtFlow("happy");
+
+// =====================================================
+// X.509 flow
+// =====================================================
+const X509_STEPS = [
+  ["Resolve grants by workload SPIFFE ID", ""],
+  ["Identify profile-bearing X.509 grants", "Non-empty credentialProfileRef + svidType: x509."],
+  ["Validate each candidate", "grant.svidType=x509, profile.svidType=x509, profile.target=grant.target, resource resolves uniquely, targets align."],
+  ["Any candidate invalid → fail closed", "Invalid candidates are NOT silently ignored."],
+  ["Exactly one valid candidate → compose", ""],
+  ["Zero candidates → pass through", ""],
+  ["More than one valid candidate → fail closed", "No selection mechanism without an audience."],
+];
+const X509_PRESETS = {
+  "zero":    { exec:[1,2,6],   land:[6], type:"land-warn",desc:"Workload has no profile-bearing X.509 grants → pass through unchanged." },
+  "one":     { exec:[1,2,3,5], land:[5], type:"land",     desc:"Workload has exactly one valid profile-bearing X.509 grant → compose using its profile." },
+  "two":     { exec:[1,2,3,7], land:[7], type:"land-bad", desc:"Two valid profile-bearing X.509 grants on same workload SPIFFE ID → fail closed (no audience to disambiguate)." },
+  "one-bad": { exec:[1,2,3,4], land:[4], type:"land-bad", desc:"One valid + one invalid (e.g. profile target mismatch) → fail closed for the whole workload." },
+};
+function renderX509Flow(preset) {
+  const cfg = X509_PRESETS[preset];
+  document.getElementById("x509FlowDesc").innerHTML = cfg ? `<b>Scenario:</b> ${cfg.desc}` : "";
+  let html = "";
+  for (let i = 0; i < X509_STEPS.length; i++) {
+    const num = i + 1;
+    let cls = "step";
+    if (cfg) {
+      if (cfg.land.includes(num)) cls += " " + cfg.type;
+      else if (cfg.exec.includes(num)) cls += " exec";
+      else cls += " skipped";
+    }
+    html += `<div class="${cls}"><div class="num">${num}</div><div class="body"><strong>${X509_STEPS[i][0]}</strong><small>${X509_STEPS[i][1]}</small></div></div>`;
+  }
+  document.getElementById("x509Flow").innerHTML = html;
+  document.querySelectorAll('button[data-x509]').forEach(b => b.classList.toggle("active", b.dataset.x509 === preset));
+}
+document.querySelectorAll('button[data-x509]').forEach(b => b.addEventListener("click", () => renderX509Flow(b.dataset.x509)));
+renderX509Flow("one");
+
+// =====================================================
+// Audience modes
+// =====================================================
+function renderModes() {
+  const mode = document.getElementById("modeSelect").value;
+  const profileVals = document.getElementById("modeValues").value
+    .split("\n").map(s => s.trim()).filter(Boolean);
+  const reqVals = document.getElementById("modeReq").value
+    .split(/[\n,]/).map(s => s.trim()).filter(Boolean);
+
+  const dbAuds = reqVals.filter(v => PREFIX_RE.test(v) && (PARSER_RE.test(v) || CASS_EMPTY_RE.test(v)));
+  const malformed = reqVals.filter(v => PREFIX_RE.test(v) && !PARSER_RE.test(v) && !CASS_EMPTY_RE.test(v));
+
+  let out = "";
+  if (malformed.length > 0) {
+    out = `// fail closed: malformed reserved-prefix audience\n${malformed.map(m => "// "+m).join("\n")}`;
+  } else if (dbAuds.length > 1) {
+    out = `// fail closed: more than one DB-auth audience`;
+  } else if (mode === "preserve") {
+    if (profileVals.length > 0) {
+      out = `// invalid: mode: preserve must have empty values`;
+    } else {
+      out = JSON.stringify(reqVals, null, 2);
+    }
+  } else {
+    if (profileVals.length === 0) {
+      out = `// invalid: mode: ${mode} requires non-empty values`;
+    } else if (profileVals.some(v => v === "")) {
+      out = `// fail closed: empty audience value`;
+    } else {
+      let result;
+      if (mode === "append") {
+        result = [...reqVals];
+        for (const v of profileVals) {
+          if (!result.includes(v)) result.push(v);
+        }
+      } else { // replace
+        const selected = dbAuds[0];
+        result = [];
+        let placed = false;
+        for (const r of reqVals) {
+          if (r === selected) {
+            if (!placed) {
+              for (const v of profileVals) {
+                if (!result.includes(v)) result.push(v);
+              }
+              placed = true;
+            }
+          } else {
+            if (!result.includes(r)) result.push(r);
+          }
+        }
+        if (!placed && dbAuds.length === 0) {
+          // no DB audience to replace — won't happen in real flow but visualize
+          result = reqVals.slice();
+        }
+      }
+      out = JSON.stringify(result, null, 2);
+    }
+  }
+  document.getElementById("modeOut").textContent = out;
+}
+document.getElementById("modeSelect").addEventListener("change", renderModes);
+document.getElementById("modeValues").addEventListener("input", renderModes);
+document.getElementById("modeReq").addEventListener("input", renderModes);
+renderModes();
+
+// =====================================================
+// Request trace lab
+// =====================================================
+const BASE_JWT_CLAIMS = {
+  iss: "https://spire.example.test",
+  sub: "spiffe://kr.wid.coupang.net/ns/checkout-api/sa/default",
+  aud: ["SPIFFE/tidb:checkout-api-db:db-user-1", "https://app.example/api"],
+  iat: 1710000000,
+  exp: 1710007200
+};
+
+const BASE_X509_ATTRS = {
+  uriSANs: ["spiffe://kr.wid.coupang.net/ns/checkout-api/sa/default"],
+  subject: {
+    commonName: "",
+    organization: ["SPIRE"],
+    organizationalUnit: ["workload"]
+  },
+  dnsSANs: ["checkout-api.internal"],
+  notBefore: "controlled by SPIRE registration entry",
+  notAfter: "controlled by SPIRE registration entry",
+  publicKey: "preserved"
+};
+
+const TRACE_SCENARIOS = [
+  {
+    id: "jwt-tidb-profile",
+    label: "JWT-SVID: TiDB profile composes",
+    type: "jwt",
+    result: "success",
+    resultKind: "ok",
+    headline: "Profile selected; JWT-SVID claim set is composed.",
+    request: {
+      workloadSpiffeID: BASE_JWT_CLAIMS.sub,
+      aud: BASE_JWT_CLAIMS.aud
+    },
+    inputs: {
+      resource: "ClusterResource checkout-tidb: type=generic, target=tidb, selector=checkout-api-db",
+      grant: "ClusterAccessGrant checkout-to-tidb: subject db-user-1, svidType jwt, credentialProfileRef tidb-jwt",
+      profile: "ClusterCredentialProfile tidb-jwt: replace audience, shorten TTL to 3600s, set db_user/spiffe_id/db_endpoint"
+    },
+    before: {
+      svidType: "jwt",
+      claims: BASE_JWT_CLAIMS
+    },
+    trace: [
+      ["info", "Extract requested aud list", "Two audiences are present; one starts with the reserved SPIFFE/ database-auth namespace."],
+      ["ok", "Parse one DB-auth audience", "SPIFFE/tidb:checkout-api-db:db-user-1 -> target=tidb, selector=checkout-api-db, subject=db-user-1."],
+      ["ok", "Resolve resource", "Generic lookup by (target, selector) resolves ClusterResource checkout-tidb."],
+      ["ok", "Resolve grant", "Workload SPIFFE ID has a matching JWT grant for target tidb, resource checkout-tidb, subject db-user-1."],
+      ["ok", "Select profile", "Exactly one matching profile-bearing grant references tidb-jwt; profile target and svidType align."],
+      ["ok", "Mutate deep copy", "Replace only the selected DB-auth audience, preserve https://app.example/api, shorten exp, and apply claim mutations in order."],
+      ["ok", "Issue JWT-SVID", "The final claim map is returned to SPIRE for signing."]
+    ],
+    after: {
+      svidType: "jwt",
+      issued: true,
+      note: "Illustrative final claim set. SPIRE signs the real compact JWT.",
+      claims: {
+        iss: "https://spire.example.test",
+        sub: "spiffe://kr.wid.coupang.net/ns/checkout-api/sa/default",
+        aud: ["checkout-api-db-user-1", "https://app.example/api"],
+        iat: 1710000000,
+        exp: 1710003600,
+        db_user: "checkout-api-db-user-1",
+        spiffe_id: "spiffe://kr.wid.coupang.net/ns/checkout-api/sa/default",
+        db_endpoint: "checkout-api-db",
+        database: "checkout",
+        region: "us-east-1"
+      }
+    }
+  },
+  {
+    id: "jwt-no-db",
+    label: "JWT-SVID: no DB audience passes through",
+    type: "jwt",
+    result: "pass_through",
+    resultKind: "warn",
+    headline: "No database-auth audience; original JWT-SVID claims are returned unchanged.",
+    request: {
+      workloadSpiffeID: BASE_JWT_CLAIMS.sub,
+      aud: ["https://app.example/api"]
+    },
+    inputs: {
+      resource: "No database target is selected.",
+      grant: "No grant lookup is needed for composition.",
+      profile: "No profile is selected."
+    },
+    before: {
+      svidType: "jwt",
+      claims: {
+        ...BASE_JWT_CLAIMS,
+        aud: ["https://app.example/api"]
+      }
+    },
+    trace: [
+      ["info", "Extract requested aud list", "The request contains one non-database audience."],
+      ["warn", "Find zero DB-auth audiences", "No value starts with the reserved SPIFFE/ database-auth prefix."],
+      ["warn", "Pass through", "The composer returns the original SPIRE-provided JWT claims without grant or profile resolution."]
+    ],
+    after: {
+      svidType: "jwt",
+      issued: true,
+      result: "pass_through",
+      claims: {
+        ...BASE_JWT_CLAIMS,
+        aud: ["https://app.example/api"]
+      }
+    }
+  },
+  {
+    id: "jwt-malformed",
+    label: "JWT-SVID: malformed reserved prefix fails closed",
+    type: "jwt",
+    result: "fail_closed",
+    resultKind: "bad",
+    headline: "Malformed database-auth attempt; no JWT-SVID is issued.",
+    request: {
+      workloadSpiffeID: BASE_JWT_CLAIMS.sub,
+      aud: ["SPIFFE/Aurora:checkout:app_reader"]
+    },
+    inputs: {
+      resource: "Not reached.",
+      grant: "Not reached.",
+      profile: "Not reached."
+    },
+    before: {
+      svidType: "jwt",
+      claims: {
+        ...BASE_JWT_CLAIMS,
+        aud: ["SPIFFE/Aurora:checkout:app_reader"]
+      }
+    },
+    trace: [
+      ["info", "Extract requested aud list", "The request contains one audience in the reserved SPIFFE/ namespace."],
+      ["bad", "Reject malformed audience", "The target segment Aurora is uppercase; target names are lowercase and case-sensitive."],
+      ["bad", "Fail closed", "Malformed reserved-prefix database-auth attempts never pass through."]
+    ],
+    after: {
+      svidType: "jwt",
+      issued: false,
+      rpcResult: "non-OK error",
+      reason: "malformed_audience",
+      finalSVID: null
+    }
+  },
+  {
+    id: "jwt-generic-no-profile",
+    label: "JWT-SVID: generic grant without profile",
+    type: "jwt",
+    result: "pass_through",
+    resultKind: "warn",
+    headline: "Generic request is authorized, but no profile-bearing grant applies; JWT claims pass through.",
+    request: {
+      workloadSpiffeID: BASE_JWT_CLAIMS.sub,
+      aud: ["SPIFFE/tidb:checkout-api-db:db-user-1"]
+    },
+    inputs: {
+      resource: "ClusterResource checkout-tidb resolves by target=tidb, selector=checkout-api-db.",
+      grant: "Matching generic JWT grant has no credentialProfileRef.",
+      profile: "No profile selected by design; profiles are never auto-selected."
+    },
+    before: {
+      svidType: "jwt",
+      claims: {
+        ...BASE_JWT_CLAIMS,
+        aud: ["SPIFFE/tidb:checkout-api-db:db-user-1"]
+      }
+    },
+    trace: [
+      ["ok", "Parse one DB-auth audience", "target=tidb, selector=checkout-api-db, subject=db-user-1."],
+      ["ok", "Resolve resource and grant", "The generic resource and matching grant are found."],
+      ["warn", "Find no profile-bearing grant", "The matching generic grant is profileless."],
+      ["warn", "Authorize pass-through", "Generic profileless grants authorize without mutating the JWT-SVID."]
+    ],
+    after: {
+      svidType: "jwt",
+      issued: true,
+      result: "pass_through",
+      claims: {
+        ...BASE_JWT_CLAIMS,
+        aud: ["SPIFFE/tidb:checkout-api-db:db-user-1"]
+      }
+    }
+  },
+  {
+    id: "jwt-aurora-built-in",
+    label: "JWT-SVID: built-in Aurora fallback",
+    type: "jwt",
+    result: "success",
+    resultKind: "ok",
+    headline: "No profile-bearing Aurora grant; built-in Aurora composition runs.",
+    request: {
+      workloadSpiffeID: BASE_JWT_CLAIMS.sub,
+      aud: ["SPIFFE/aurora:checkout.cluster-abc.us-east-1.rds.amazonaws.com:app_reader"]
+    },
+    inputs: {
+      resource: "Built-in Aurora resource checkout-aurora resolves by endpoint selector.",
+      grant: "Matching Aurora grant has endpoints and no credentialProfileRef.",
+      profile: "No declarative profile; built-in Aurora behavior remains built-in."
+    },
+    before: {
+      svidType: "jwt",
+      claims: {
+        ...BASE_JWT_CLAIMS,
+        aud: ["SPIFFE/aurora:checkout.cluster-abc.us-east-1.rds.amazonaws.com:app_reader"]
+      }
+    },
+    trace: [
+      ["ok", "Parse one Aurora DB-auth audience", "target=aurora, selector=checkout.cluster-abc.us-east-1.rds.amazonaws.com, subject=app_reader."],
+      ["ok", "Resolve built-in Aurora resource", "Endpoint selector resolves checkout-aurora."],
+      ["ok", "Resolve profileless grant", "A matching Aurora grant authorizes app_reader and has no credentialProfileRef."],
+      ["ok", "Use built-in target behavior", "Profileless Aurora keeps the existing AWS web identity claim shape."],
+      ["ok", "Issue JWT-SVID", "Built-in composition returns the final claim map to SPIRE for signing."]
+    ],
+    after: {
+      svidType: "jwt",
+      issued: true,
+      note: "Illustrative built-in Aurora claim set.",
+      claims: {
+        iss: "https://spire.example.test",
+        sub: "spiffe://kr.wid.coupang.net/ns/checkout-api/sa/default",
+        aud: [
+          "SPIFFE/aurora:checkout.cluster-abc.us-east-1.rds.amazonaws.com:app_reader",
+          "SPIFFE/123456789012"
+        ],
+        azp: "SPIFFE/123456789012",
+        iat: 1710000000,
+        exp: 1710007200,
+        target_role_arn: "arn:aws:iam::123456789012:role/checkout-db-reader",
+        "https://aws.amazon.com/source_identity": "checkout-api+default",
+        "https://aws.amazon.com/tags": {
+          principal_tags: {
+            Target: ["aurora"],
+            DB: ["cluster-ABCD1234"],
+            DBuser: ["app_reader"]
+          }
+        }
+      }
+    }
+  },
+  {
+    id: "x509-compose",
+    label: "X.509-SVID: one profile composes certificate fields",
+    type: "x509",
+    result: "success",
+    resultKind: "ok",
+    headline: "Exactly one valid profile-bearing X.509 grant; X.509 fields are composed.",
+    request: {
+      workloadSpiffeID: BASE_X509_ATTRS.uriSANs[0],
+      svidType: "x509"
+    },
+    inputs: {
+      resource: "ClusterResource checkout-mysql resolves from grant.resourceRef.",
+      grant: "One X.509 grant references credentialProfileRef mysql-x509.",
+      profile: "ClusterCredentialProfile mysql-x509 sets CN, Organization, OU, and DNS SANs."
+    },
+    before: {
+      svidType: "x509",
+      attributes: BASE_X509_ATTRS
+    },
+    trace: [
+      ["info", "Resolve workload grants", "X.509 has no audience, so selection starts from workload SPIFFE ID."],
+      ["ok", "Identify one profile-bearing X.509 grant", "The grant has svidType=x509 and credentialProfileRef=mysql-x509."],
+      ["ok", "Validate candidate", "Profile target, profile svidType, grant target, and resource target all align."],
+      ["ok", "Mutate deep copy", "URI SAN SPIFFE ID, validity, and public key are preserved. Configured subject and DNS SAN fields are replaced."],
+      ["ok", "Issue X.509-SVID", "The final attribute set is returned to SPIRE for certificate issuance."]
+    ],
+    after: {
+      svidType: "x509",
+      issued: true,
+      note: "Illustrative final certificate attributes. SPIRE creates and signs the real certificate.",
+      attributes: {
+        uriSANs: ["spiffe://kr.wid.coupang.net/ns/checkout-api/sa/default"],
+        subject: {
+          commonName: "checkout-api-default",
+          organization: ["checkout"],
+          organizationalUnit: ["database-clients"]
+        },
+        dnsSANs: ["checkout-mysql.db.internal"],
+        notBefore: "controlled by SPIRE registration entry",
+        notAfter: "controlled by SPIRE registration entry",
+        publicKey: "preserved"
+      }
+    }
+  },
+  {
+    id: "x509-zero",
+    label: "X.509-SVID: zero profile-bearing grants",
+    type: "x509",
+    result: "pass_through",
+    resultKind: "warn",
+    headline: "No X.509 profile applies; original certificate attributes pass through.",
+    request: {
+      workloadSpiffeID: BASE_X509_ATTRS.uriSANs[0],
+      svidType: "x509"
+    },
+    inputs: {
+      resource: "Not needed.",
+      grant: "No profile-bearing X.509 grants for this workload.",
+      profile: "No profile selected."
+    },
+    before: {
+      svidType: "x509",
+      attributes: BASE_X509_ATTRS
+    },
+    trace: [
+      ["info", "Resolve workload grants", "The workload may have grants, but none are profile-bearing X.509 candidates."],
+      ["warn", "Find zero candidates", "Zero profile-bearing X.509 grants means the composer leaves the X.509 attributes unchanged."],
+      ["warn", "Issue pass-through X.509-SVID", "SPIRE receives the original attribute set."]
+    ],
+    after: {
+      svidType: "x509",
+      issued: true,
+      result: "pass_through",
+      attributes: BASE_X509_ATTRS
+    }
+  },
+  {
+    id: "x509-ambiguous",
+    label: "X.509-SVID: two profile-bearing grants fail closed",
+    type: "x509",
+    result: "fail_closed",
+    resultKind: "bad",
+    headline: "More than one valid X.509 profile-bearing grant; no certificate is issued.",
+    request: {
+      workloadSpiffeID: BASE_X509_ATTRS.uriSANs[0],
+      svidType: "x509"
+    },
+    inputs: {
+      resource: "checkout-mysql and checkout-postgres both resolve.",
+      grant: "Two valid X.509 grants reference mysql-x509 and postgres-x509.",
+      profile: "Both profiles are valid, but X.509 has no audience to choose between them."
+    },
+    before: {
+      svidType: "x509",
+      attributes: BASE_X509_ATTRS
+    },
+    trace: [
+      ["info", "Resolve workload grants", "Selection uses only the workload SPIFFE ID."],
+      ["ok", "Validate candidates", "Two profile-bearing X.509 grants are individually valid."],
+      ["bad", "Reject ambiguity", "X.509 has no request audience or discriminator to choose one profile."],
+      ["bad", "Fail closed", "No X.509-SVID is issued until the ambiguity is removed."]
+    ],
+    after: {
+      svidType: "x509",
+      issued: false,
+      rpcResult: "non-OK error",
+      reason: "x509_ambiguous",
+      finalSVID: null
+    }
+  }
+];
+
+function renderTraceLab() {
+  const selected = document.getElementById("traceScenario").value;
+  const scenario = TRACE_SCENARIOS.find(s => s.id === selected) || TRACE_SCENARIOS[0];
+  const resultWord = scenario.result === "success" ? "COMPOSED" : scenario.result === "pass_through" ? "PASS THROUGH" : "FAIL CLOSED";
+
+  document.getElementById("traceCase").innerHTML = `
+    <b>${escape(scenario.label)}</b>
+    <div style="color:var(--muted); margin-bottom:8px">${escape(scenario.headline)}</div>
+    <pre>${escape(JSON.stringify(scenario.request, null, 2))}</pre>
+  `;
+
+  document.getElementById("traceInputs").innerHTML = `
+    <b>Cache inputs</b>
+    <div><span class="pill info">resource</span>${escape(scenario.inputs.resource)}</div>
+    <div style="margin-top:7px"><span class="pill info">grant</span>${escape(scenario.inputs.grant)}</div>
+    <div style="margin-top:7px"><span class="pill info">profile</span>${escape(scenario.inputs.profile)}</div>
+  `;
+
+  const result = document.getElementById("traceResult");
+  result.className = `trace-summary ${scenario.resultKind}`;
+  result.innerHTML = `
+    <span class="pill ${scenario.resultKind}">${resultWord}</span>
+    <h3>${escape(scenario.headline)}</h3>
+    <p style="margin:0; color:var(--muted)">The right pane shows the SPIRE-provided input attributes and the final SVID attributes returned by the composer. The real JWT signature or certificate bytes are produced by SPIRE.</p>
+  `;
+
+  document.getElementById("traceSteps").innerHTML = scenario.trace.map((step, idx) => `
+    <div class="trace-step ${step[0]}">
+      <div class="dot">${idx + 1}</div>
+      <div><strong>${escape(step[1])}</strong><small>${escape(step[2])}</small></div>
+    </div>
+  `).join("");
+
+  document.getElementById("traceBefore").textContent = JSON.stringify(scenario.before, null, 2);
+  document.getElementById("traceAfter").textContent = JSON.stringify(finalSVIDView(scenario.after), null, 2);
+}
+
+function finalSVIDView(after) {
+  const view = JSON.parse(JSON.stringify(after));
+  if (view.svidType === "jwt" && view.issued && view.claims) {
+    view.compactJWTShape = compactJWTShape(view.claims);
+  }
+  if (view.svidType === "x509" && view.issued && view.attributes) {
+    view.certificateShape = "SPIRE-signed X.509 certificate containing the attributes shown above";
+  }
+  return view;
+}
+
+function compactJWTShape(claims) {
+  const header = { alg: "RS256", typ: "JWT" };
+  return `${base64URLJSON(header)}.${base64URLJSON(claims)}.<SPIRE-signature>`;
+}
+
+function base64URLJSON(obj) {
+  const bytes = new TextEncoder().encode(JSON.stringify(obj));
+  let binary = "";
+  for (const b of bytes) binary += String.fromCharCode(b);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+const traceSelect = document.getElementById("traceScenario");
+for (const scenario of TRACE_SCENARIOS) {
+  const option = document.createElement("option");
+  option.value = scenario.id;
+  option.textContent = scenario.label;
+  traceSelect.appendChild(option);
+}
+traceSelect.addEventListener("change", renderTraceLab);
+renderTraceLab();
+
+// =====================================================
+// Scenarios catalog
+// =====================================================
+const SCENARIOS = [
+  // JWT audience detection
+  ["JWT audience detection","No database-auth audience","Pass-through","warn"],
+  ["JWT audience detection","One DB-auth audience plus a non-SPIFFE audience","Select DB audience; preserve non-SPIFFE","ok"],
+  ["JWT audience detection","Lowercase spiffe://example.org/ns/foo URI, no DB audience","Pass-through (URI uses :// not /)","warn"],
+  ["JWT audience detection","Lowercase SPIFFE URI plus one DB audience","URI preserved as non-DB; DB audience selected","ok"],
+  ["JWT audience detection","Two DB-auth audiences (incl. duplicates)","Fail closed","bad"],
+  ["JWT audience detection","[\"SPIFFE/tidb:db:u\", \"spiffe/tidb:db:u\"]","Fail closed (case-variant duplicates)","bad"],
+  ["JWT audience detection","[\"SPIFFE/tidb:host%3A4000:u\", \"SpiFfe/tidb:host%3a4000:u\"]","Fail closed BEFORE resource resolution","bad"],
+  ["JWT audience detection","Lowercase spiffe/aurora:db:user","Accepted as DB-auth","ok"],
+  ["JWT audience detection","Mixed-case SpiFfe/aurora:db:user","Accepted as DB-auth","ok"],
+  ["JWT audience detection","Sibling SPIFFE/123456789012 with one valid DB aud","Fail closed (reserved namespace input)","bad"],
+  ["JWT audience detection","Malformed SPIFFE/ in any prefix case","Fail closed","bad"],
+
+  // JWT generic resource
+  ["JWT generic resource","Unknown or ambiguous (target, selector)","Fail closed","bad"],
+
+  // JWT profile selection
+  ["JWT profile","Missing referenced profile","Fail closed (no built-in fallback)","bad"],
+  ["JWT profile","Profile target or SVID-type mismatch","Fail closed","bad"],
+  ["JWT profile","One profile-bearing grant + one profileless duplicate","Use the profile-bearing grant","ok"],
+  ["JWT profile","Two profile-bearing grants (even same profile)","Fail closed","bad"],
+
+  // Cassandra
+  ["Cassandra","SPIFFE/cassandra::&lt;subject&gt; with profile-bearing grant","Fail closed","bad"],
+  ["Cassandra","Empty-sel + profile-bearing grant for same workload/target/subject but different resourceRef","Fail closed","bad"],
+
+  // Percent decoding
+  ["Percent decoding","SPIFFE/tidb:host%3A4000:user","Selector decodes to host:4000","ok"],
+  ["Percent decoding","spiffe/tidb:user+name:db+user","'+' stays literal '+'","ok"],
+  ["Percent decoding","spiffe/tidb:user%2Bname:db%2Buser","%2B decodes to +","ok"],
+  ["Percent decoding","spiffe/tidb:%252F:user","Decodes once to %2F (not /)","ok"],
+  ["Percent decoding","Invalid percent escape","Fail closed","bad"],
+  ["Percent decoding","Invalid UTF-8 after decoding","Fail closed","bad"],
+  ["Percent decoding","Decoded empty selector or subject","Fail closed","bad"],
+
+  // Audience output
+  ["Audience output","Requested spiffe/tidb:db:user with mode: append","Emitted aud preserves requested lowercase string","ok"],
+  ["Audience output","request.rawAudience with mixed-case prefix","Exact original string","ok"],
+  ["Audience replace","Replace only selected DB audience","Non-SPIFFE audiences preserved","ok"],
+  ["Audience append","Duplicate appended audience","First occurrence preserved; duplicates removed","ok"],
+
+  // Mode defaulting
+  ["Mode defaulting","Omitted jwt.audience.mode","Defaults to preserve via CRD","ok"],
+  ["Mode defaulting","Explicit jwt.audience.mode: \"\"","Invalid","bad"],
+  ["Mode defaulting","Omitted jwt.ttl.mode","Defaults to shortenExpOnly via CRD","ok"],
+  ["Mode defaulting","Explicit jwt.ttl.mode: \"\"","Invalid","bad"],
+
+  // TTL
+  ["TTL","iat + seconds before existing exp","Shorten exp","ok"],
+  ["TTL","iat + seconds after existing exp","Preserve existing exp","ok"],
+  ["TTL","Missing/fractional/non-numeric iat or exp","Fail closed","bad"],
+  ["JWT serialization","Aurora composes claims without changing iat","Emitted JWT has integer iat/exp (not float, not scientific)","ok"],
+
+  // Claims
+  ["Claims","Direct mutation of reserved claim (sub/iss/iat/exp/aud/azp/nbf/jti)","Profile invalid","bad"],
+  ["Claims","Append to existing string","Normalize to array","ok"],
+  ["Claims","Append to existing object","Fail closed","bad"],
+  ["Claims","Append to existing array containing non-string","Fail closed","bad"],
+  ["Claims","Append empty with omitIfEmpty: true","Skip empty value","ok"],
+  ["Claims","Append all-empty with omitIfEmpty: true to missing claim","No claim created","ok"],
+  ["Claims","Append all-empty with omitIfEmpty: true to existing claim","Existing claim unchanged","ok"],
+  ["Claims","Append empty with omitIfEmpty: false","Append \"\"","ok"],
+
+  // JSON literal
+  ["JSON literal","value: null","Profile invalid in v1","bad"],
+
+  // CRD schema
+  ["CRD schema","Generic resource omits spec.generic.selectors","Rejected by schema validation","bad"],
+  ["CRD schema","Recursive JSONTemplate CRD acceptance gate","Empty {}/[] persist; nested OK; multi-kind invalid","ok"],
+
+  // Grant validation
+  ["Grant validation","Empty subject in Grant.subjects","Invalid","bad"],
+  ["Grant validation","Duplicate subjects in one grant","Invalid","bad"],
+
+  // JSONTemplate
+  ["JSONTemplate","Empty optional Blue/Green value","Omit BGDB and BGMode","ok"],
+  ["JSONTemplate","Root object empty + claim omitIfEmpty: true","Skip claim","ok"],
+  ["JSONTemplate typing","valueFrom: grant.subjects in object field","Emits a JSON array","ok"],
+  ["JSONTemplate presence","valueTemplate.object: {} with claim omitIfEmpty: false","Claim is set to {}","ok"],
+  ["JSONTemplate presence","valueTemplate.array: [] with claim omitIfEmpty: false","Claim is set to []","ok"],
+
+  // X.509
+  ["X.509","Zero profile-bearing grants","Pass-through","warn"],
+  ["X.509","Exactly one profile-bearing grant","Compose","ok"],
+  ["X.509","More than one profile-bearing grant","Fail closed","bad"],
+  ["X.509","One valid + one invalid profile-bearing X.509 grant","Fail closed","bad"],
+  ["X.509","request.* source used","Profile invalid","bad"],
+  ["X.509","CN uses grant.subjects","Profile invalid","bad"],
+  ["X.509","DNS SAN evaluates to invalid name","Fail closed","bad"],
+  ["X.509 CN","workload.spiffeID as CN exceeds CN max length","Runtime fail closed","bad"],
+
+  // Static/runtime split
+  ["Static/runtime split","Dynamic audience value evaluates to empty","Runtime fail closed","bad"],
+
+  // Runtime limits
+  ["Runtime limits","Composed audience &gt; 512 chars","Runtime fail closed","bad"],
+  ["Runtime limits","Generated JSON claim &gt; 16 KiB","Runtime fail closed","bad"],
+  ["JWT audience limits","Requested aud array exceeds configured count (64)","Runtime fail closed","bad"],
+  ["Runtime limits","Encoded selector or subject &gt; 1024 bytes (pre-decode)","Runtime fail closed","bad"],
+  ["Runtime limits","Decoded selector &gt; 512 scalars (post-decode)","Runtime fail closed","bad"],
+
+  // Source identity
+  ["Source identity","Unsanitized source identity starts with aws: in AWS-STS profile","Runtime fail closed","bad"],
+  ["Source identity","Sanitized AWS STS source identity outside [2,64] chars","Runtime fail closed","bad"],
+
+  // AWS STS
+  ["AWS STS compatibility","AWS STS-shaped profile without compatibility.awsSTS: true","Profile invalid","bad"],
+
+  // Attribute requiredness
+  ["Attribute requiredness","Missing grantAttribute.foo in optional claim w/ omitIfEmpty: false","Writes \"\"","ok"],
+  ["Attribute requiredness","Missing grantAttribute.foo in audience value","Runtime fail closed","bad"],
+  ["Attribute lookup","Missing required resource attribute in audience value","Runtime fail closed","bad"],
+  ["Attribute lookup","Missing optional resource attribute in claim w/ omitIfEmpty: true","Mutation skipped","ok"],
+
+  // Workload parsing
+  ["Workload parsing","SPIFFE path not /ns/&lt;ns&gt;/sa/&lt;sa&gt;","k8s namespace/SA sources evaluate to \"\"","ok"],
+
+  // Metrics
+  ["Metrics","Unknown requested target","Bounded target=\"unknown\" label","ok"],
+  ["Metrics","JWT request with no DB-auth audience","Pass-through metric uses target=\"none\"","ok"],
+  ["Metrics","X.509 invalid profile-bearing candidate","reason=x509_invalid_candidate or specific root cause","ok"],
+  ["Metrics","Validation or denial reason","Reason label is from documented enum","ok"],
+
+  // Status
+  ["Status","Profile mutates reserved claim","Valid=False with bounded reason + observedGeneration","bad"],
+  ["Status","Invalid profile reason","Finite PascalCase enum, no raw values","ok"],
+
+  // Cross-resource
+  ["Cross-resource validity","Grant references missing profile","No profile-local owner; bounded metric/log emitted","bad"],
+];
+
+function scenarioFixture(area, c, exp, kind) {
+  const plainCase = decodeMiniHTML(c);
+  const type = inferScenarioType(area, plainCase);
+  return {
+    crds: scenarioCRDs(area, plainCase, type),
+    request: scenarioRequest(area, plainCase, type),
+    result: scenarioResult(area, plainCase, exp, kind, type),
+  };
+}
+
+function decodeMiniHTML(s) {
+  return String(s)
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"');
+}
+
+function inferScenarioType(area, c) {
+  const text = `${area} ${c}`;
+  if (/X\.509|x509|certificate|CN|DNS SAN/i.test(text)) return "x509";
+  return "jwt";
+}
+
+function scenarioCRDs(area, c, type) {
+  const delta = scenarioDelta(area, c, type);
+  if (type === "x509") {
+    return `# Minimal X.509 fixture
+apiVersion: spire.coupang.net/v1alpha1
+kind: ClusterResource
+metadata:
+  name: checkout-mysql
+spec:
+  type: generic
+  generic:
+    target: mysql
+    selectors:
+      - value: checkout-mysql
+        match: exact
+    attributes:
+      dnsName: checkout-mysql.db.internal
+---
+apiVersion: spire.coupang.net/v1alpha1
+kind: ClusterCredentialProfile
+metadata:
+  name: mysql-x509
+spec:
+  target: mysql
+  svidType: x509
+  x509:
+    subject:
+      commonName:
+        parts:
+          - valueFrom: { workload: { k8sNamespace: true } }
+          - value: "-"
+          - valueFrom: { workload: { k8sServiceAccount: true } }
+      organization:
+        - value: checkout
+      organizationalUnit:
+        - value: database-clients
+    dnsSANs:
+      - valueFrom: { resourceAttribute: { name: dnsName } }
+---
+apiVersion: spire.coupang.net/v1alpha1
+kind: ClusterAccessGrant
+metadata:
+  name: checkout-x509
+spec:
+  spiffeID: spiffe://kr.wid.coupang.net/ns/checkout-api/sa/default
+  grants:
+    - target: mysql
+      resourceRef: checkout-mysql
+      subjects: [checkout-api]
+      svidType: x509
+      credentialProfileRef: mysql-x509
+
+# Scenario delta
+${delta}`;
+  }
+
+  return `# Minimal JWT fixture
+apiVersion: spire.coupang.net/v1alpha1
+kind: ClusterResource
+metadata:
+  name: checkout-tidb
+spec:
+  type: generic
+  generic:
+    target: tidb
+    selectors:
+      - value: checkout-api-db
+        match: exact
+    attributes:
+      database: checkout
+      region: us-east-1
+---
+apiVersion: spire.coupang.net/v1alpha1
+kind: ClusterCredentialProfile
+metadata:
+  name: tidb-jwt
+spec:
+  target: tidb
+  svidType: jwt
+  jwt:
+    audience:
+      mode: replace
+      values:
+        - value: checkout-api-db-user-1
+    ttl:
+      seconds: 3600
+      mode: shortenExpOnly
+    claims:
+      - name: db_user
+        action: set
+        valueFrom: { request: { subject: true } }
+      - name: db_endpoint
+        action: set
+        valueFrom: { request: { selector: true } }
+      - name: database
+        action: set
+        valueFrom: { resourceAttribute: { name: database } }
+---
+apiVersion: spire.coupang.net/v1alpha1
+kind: ClusterAccessGrant
+metadata:
+  name: checkout-to-tidb
+spec:
+  spiffeID: spiffe://kr.wid.coupang.net/ns/checkout-api/sa/default
+  grants:
+    - target: tidb
+      resourceRef: checkout-tidb
+      subjects: [db-user-1, db-user-2]
+      svidType: jwt
+      credentialProfileRef: tidb-jwt
+
+# Scenario delta
+${delta}`;
+}
+
+function scenarioDelta(area, c, type) {
+  if (/No database-auth audience|spiffe:\/\/example.org\/ns\/foo URI, no DB audience/i.test(c)) {
+    return "No CRD lookup is reached because the request has no database-auth audience.";
+  }
+  if (/Lowercase SPIFFE URI plus one DB audience/i.test(c)) {
+    return "Use the baseline CRDs. The spiffe:// URI is a sibling non-database audience.";
+  }
+  if (/Two DB-auth|case-variant duplicates|host%3A4000:u/i.test(c)) {
+    return "Use the baseline CRDs. The request fails before resource or grant resolution because two DB-auth audiences are present.";
+  }
+  if (/Sibling SPIFFE\/123456789012|Malformed SPIFFE|Invalid percent|Invalid UTF-8|Decoded empty|Encoded selector|Decoded selector|Requested aud array exceeds/i.test(c)) {
+    return "Use the baseline CRDs. The request fails during audience normalization/parsing before profile evaluation.";
+  }
+  if (/Lowercase spiffe\/aurora|Mixed-case SpiFfe\/aurora|Aurora composes/i.test(c)) {
+    return `Replace the generic resource/grant with built-in Aurora objects:
+- ClusterResource checkout-aurora: spec.type=aurora, endpoint checkout.cluster-abc.us-east-1.rds.amazonaws.com
+- ClusterAccessGrant checkout-aurora: target=aurora, resourceRef=checkout-aurora, subjects=[app_reader]
+- No credentialProfileRef for built-in behavior, or aurora-aws-web-identity for declarative AWS STS tests.`;
+  }
+  if (/Unknown or ambiguous/.test(c)) {
+    return "Change the request selector to missing-db, or add a second ClusterResource with target=tidb and selector=checkout-api-db.";
+  }
+  if (/Missing referenced profile|Grant references missing profile/i.test(c)) {
+    return "Set credentialProfileRef: missing-profile on the grant and do not create that ClusterCredentialProfile.";
+  }
+  if (/Profile target or SVID-type mismatch/i.test(c)) {
+    return "Change tidb-jwt.spec.target to postgres, or change tidb-jwt.spec.svidType to x509.";
+  }
+  if (/One profile-bearing grant \+ one profileless duplicate/i.test(c)) {
+    return "Add a second matching grant for the same target/resource/subject without credentialProfileRef. The profile-bearing grant wins.";
+  }
+  if (/Two profile-bearing grants/i.test(c)) {
+    return "Add a second matching grant with credentialProfileRef: tidb-jwt-copy. Ambiguity fails closed even if both refs point to equivalent profiles.";
+  }
+  if (/cassandra/i.test(`${area} ${c}`)) {
+    return `Use built-in Cassandra objects:
+- ClusterResource checkout-cassandra: spec.type=cassandra
+- ClusterAccessGrant checkout-cassandra: target=cassandra, subjects=[cassandra_user]
+- Add credentialProfileRef: cassandra-jwt for the fail-closed profile-bearing variants.`;
+  }
+  if (/mode: ""|Explicit jwt\./i.test(c)) {
+    return "Change the profile to set the explicit empty mode shown in the case; schema/composer validation rejects it.";
+  }
+  if (/Omitted jwt\.audience\.mode/i.test(c)) {
+    return "Omit jwt.audience.mode from tidb-jwt. CRD defaulting produces mode: preserve.";
+  }
+  if (/Omitted jwt\.ttl\.mode/i.test(c)) {
+    return "Omit jwt.ttl.mode from tidb-jwt. CRD defaulting produces mode: shortenExpOnly.";
+  }
+  if (/reserved claim|value: null|AWS STS-shaped|request\.\* source|CN uses grant.subjects|Profile mutates reserved claim/i.test(c)) {
+    return "Modify ClusterCredentialProfile tidb-jwt/mysql-x509 with the invalid profile shape named by the case.";
+  }
+  if (/Generic resource omits/i.test(c)) {
+    return "Remove spec.generic.selectors from ClusterResource checkout-tidb. Kubernetes schema validation rejects the CRD object.";
+  }
+  if (/Recursive JSONTemplate/i.test(c)) {
+    return "Use valueTemplate.object/valueTemplate.array nested under a JWT claim; invalid multi-kind nodes are rejected or marked invalid.";
+  }
+  if (/Empty subject|Duplicate subjects/i.test(c)) {
+    return "Modify ClusterAccessGrant.spec.grants[0].subjects to contain an empty value or duplicate value.";
+  }
+  if (/X\.509/i.test(`${area} ${c}`)) {
+    if (/Zero profile-bearing/i.test(c)) return "Remove credentialProfileRef from the X.509 grant.";
+    if (/More than one/i.test(c)) return "Add a second valid profile-bearing X.509 grant for another resource/profile.";
+    if (/One valid \+ one invalid/i.test(c)) return "Add a second profile-bearing X.509 grant whose referenced profile has a target mismatch.";
+    if (/DNS SAN/i.test(c)) return "Set x509.dnsSANs to value: db_.example.com.";
+  }
+  if (/Missing grantAttribute|Missing required resource attribute|Missing optional resource attribute/i.test(c)) {
+    return "Use a profile value source that reads the named missing grantAttribute/resourceAttribute.";
+  }
+  if (/Metrics|Status|Cross-resource/i.test(area)) {
+    return "Use the baseline fixture plus the invalid/denied shape named by the case; observe bounded metric/status side effects.";
+  }
+  return "Use the baseline CRDs; only the SVID request or profile field named by the case changes.";
+}
+
+function scenarioRequest(area, c, type) {
+  if (type === "x509") {
+    return JSON.stringify({
+      svidType: "x509",
+      workloadSpiffeID: BASE_X509_ATTRS.uriSANs[0],
+      inputAttributes: scenarioX509Input(c),
+    }, null, 2);
+  }
+
+  const claims = scenarioJWTInputClaims(area, c);
+  return JSON.stringify({
+    svidType: "jwt",
+    workloadSpiffeID: claims.sub,
+    requestedClaims: claims,
+  }, null, 2);
+}
+
+function scenarioJWTInputClaims(area, c) {
+  const claims = JSON.parse(JSON.stringify(BASE_JWT_CLAIMS));
+  claims.aud = scenarioAudiences(area, c);
+  if (/iat \+ seconds before/i.test(c)) {
+    claims.iat = 1710000000; claims.exp = 1710007200;
+  } else if (/iat \+ seconds after/i.test(c)) {
+    claims.iat = 1710000000; claims.exp = 1710001200;
+  } else if (/Missing\/fractional\/non-numeric/i.test(c)) {
+    claims.iat = 1710000000.5; claims.exp = "1710007200";
+  } else if (/Append to existing string/i.test(c)) {
+    claims.foo = "x";
+  } else if (/Append to existing object/i.test(c)) {
+    claims.foo = { existing: true };
+  } else if (/Append to existing array containing non-string/i.test(c)) {
+    claims.foo = ["x", 1];
+  } else if (/Append all-empty.*existing claim/i.test(c)) {
+    claims.foo = ["existing"];
+  }
+  return claims;
+}
+
+function scenarioAudiences(area, c) {
+  if (/No database-auth audience/i.test(c)) return ["https://app.example/api"];
+  if (/spiffe:\/\/example.org\/ns\/foo URI, no DB audience/i.test(c)) return ["spiffe://example.org/ns/foo"];
+  if (/Lowercase SPIFFE URI plus one DB audience/i.test(c)) return ["spiffe://example.org/ns/foo", "SPIFFE/tidb:checkout-api-db:db-user-1"];
+  if (/Two DB-auth audiences/i.test(c)) return ["SPIFFE/tidb:checkout-api-db:db-user-1", "SPIFFE/aurora:checkout.cluster-abc.us-east-1.rds.amazonaws.com:app_reader"];
+  if (/SPIFFE\/tidb:db:u/.test(c)) return ["SPIFFE/tidb:db:u", "spiffe/tidb:db:u"];
+  if (/host%3A4000:u/.test(c)) return ["SPIFFE/tidb:host%3A4000:u", "SpiFfe/tidb:host%3a4000:u"];
+  if (/Lowercase spiffe\/aurora/i.test(c)) return ["spiffe/aurora:checkout.cluster-abc.us-east-1.rds.amazonaws.com:app_reader"];
+  if (/Mixed-case SpiFfe\/aurora/i.test(c)) return ["SpiFfe/aurora:checkout.cluster-abc.us-east-1.rds.amazonaws.com:app_reader"];
+  if (/Sibling SPIFFE\/123456789012/i.test(c)) return ["SPIFFE/tidb:checkout-api-db:db-user-1", "SPIFFE/123456789012"];
+  if (/Malformed SPIFFE/i.test(c)) return ["SPIFFE/Aurora:checkout:app_reader"];
+  if (/Unknown or ambiguous/i.test(c)) return ["SPIFFE/tidb:missing-db:db-user-1"];
+  if (/cassandra/i.test(`${area} ${c}`)) return ["SPIFFE/cassandra::cassandra_user"];
+  if (/host%3A4000:user/i.test(c)) return ["SPIFFE/tidb:host%3A4000:user"];
+  if (/user\+name:db\+user/i.test(c)) return ["spiffe/tidb:user+name:db+user"];
+  if (/user%2Bname/i.test(c)) return ["spiffe/tidb:user%2Bname:db%2Buser"];
+  if (/%252F/i.test(c)) return ["spiffe/tidb:%252F:user"];
+  if (/Invalid percent/i.test(c)) return ["spiffe/tidb:db%ZZ:user"];
+  if (/Invalid UTF-8/i.test(c)) return ["spiffe/tidb:%C3%28:user"];
+  if (/Decoded empty/i.test(c)) return ["spiffe/tidb:%00:user"];
+  if (/Requested spiffe\/tidb/i.test(c)) return ["spiffe/tidb:db:user"];
+  if (/request.rawAudience/i.test(c)) return ["SpiFfe/tidb:db:user"];
+  if (/Replace only selected/i.test(c)) return ["SPIFFE/tidb:db:user", "https://app.example/api"];
+  if (/Duplicate appended/i.test(c)) return ["SPIFFE/tidb:db:user", "checkout-api-db-user-1"];
+  if (/Requested aud array exceeds/i.test(c)) return Array.from({ length: 65 }, (_, i) => `https://app.example/aud-${i}`);
+  if (/Encoded selector/i.test(c)) return [`SPIFFE/tidb:${"a".repeat(80)}...<over-1024-bytes>:db-user-1`];
+  if (/Decoded selector/i.test(c)) return [`SPIFFE/tidb:${"a".repeat(80)}...<over-512-scalars-after-decode>:db-user-1`];
+  if (/Aurora composes/i.test(`${area} ${c}`)) return ["SPIFFE/aurora:checkout.cluster-abc.us-east-1.rds.amazonaws.com:app_reader"];
+  return ["SPIFFE/tidb:checkout-api-db:db-user-1", "https://app.example/api"];
+}
+
+function scenarioX509Input(c) {
+  const attrs = JSON.parse(JSON.stringify(BASE_X509_ATTRS));
+  if (/workload\.spiffeID as CN exceeds/i.test(c)) {
+    attrs.uriSANs = ["spiffe://kr.wid.coupang.net/ns/checkout-api-with-a-very-long-namespace-name/sa/default-with-a-very-long-service-account-name"];
+  }
+  return attrs;
+}
+
+function scenarioResult(area, c, exp, kind, type) {
+  if (kind === "bad") {
+    return JSON.stringify({
+      issued: false,
+      outcome: /Invalid|Rejected|Profile invalid/i.test(exp) ? "invalid_fixture_or_profile" : "fail_closed",
+      reason: scenarioReason(area, c),
+      finalSVID: null,
+    }, null, 2);
+  }
+  if (type === "x509") {
+    const attrs = JSON.parse(JSON.stringify(BASE_X509_ATTRS));
+    if (kind === "ok") {
+      attrs.subject.commonName = "checkout-api-default";
+      attrs.subject.organization = ["checkout"];
+      attrs.subject.organizationalUnit = ["database-clients"];
+      attrs.dnsSANs = ["checkout-mysql.db.internal"];
+    }
+    return JSON.stringify({
+      issued: true,
+      outcome: kind === "warn" ? "pass_through" : "composed",
+      x509SVID: attrs,
+      certificateShape: "SPIRE-signed X.509 certificate containing these attributes",
+    }, null, 2);
+  }
+
+  const claims = scenarioFinalJWTClaims(area, c, exp, kind);
+  return JSON.stringify({
+    issued: true,
+    outcome: kind === "warn" ? "pass_through" : "composed",
+    jwtSVID: claims,
+    compactJWTShape: compactJWTShape(claims),
+  }, null, 2);
+}
+
+function scenarioFinalJWTClaims(area, c, exp, kind) {
+  const input = scenarioJWTInputClaims(area, c);
+  const claims = JSON.parse(JSON.stringify(input));
+  if (kind === "warn") return claims;
+
+  if (/Lowercase spiffe\/aurora|Mixed-case SpiFfe\/aurora|Aurora composes/i.test(`${area} ${c}`)) {
+    claims.aud = [input.aud[0], "SPIFFE/123456789012"];
+    claims.azp = "SPIFFE/123456789012";
+    claims.target_role_arn = "arn:aws:iam::123456789012:role/checkout-db-reader";
+    claims["https://aws.amazon.com/source_identity"] = "checkout-api+default";
+    claims["https://aws.amazon.com/tags"] = { principal_tags: { Target: ["aurora"], DB: ["cluster-ABCD1234"], DBuser: ["app_reader"] } };
+    return claims;
+  }
+  if (/Replace only selected/i.test(c)) claims.aud = ["checkout-api-db-user-1", "https://app.example/api"];
+  else if (/Duplicate appended/i.test(c)) claims.aud = ["SPIFFE/tidb:db:user", "checkout-api-db-user-1"];
+  else if (/Requested spiffe\/tidb|request.rawAudience/i.test(c)) claims.aud = [...input.aud, "checkout-api-db-user-1"];
+  else if (/Omitted jwt\.audience\.mode/i.test(c)) claims.aud = input.aud;
+  else claims.aud = ["checkout-api-db-user-1", ...input.aud.filter(a => !PREFIX_RE.test(a))];
+
+  if (/iat \+ seconds before/i.test(c)) claims.exp = 1710003600;
+  if (/iat \+ seconds after/i.test(c)) claims.exp = 1710001200;
+  if (/Append to existing string/i.test(c)) claims.foo = ["x", "y"];
+  if (/Append empty with omitIfEmpty: false/i.test(c)) claims.foo = [""];
+  if (/Append empty with omitIfEmpty: true/i.test(c)) claims.foo = claims.foo || undefined;
+  if (/Append all-empty.*missing claim/i.test(c)) delete claims.foo;
+  if (/Append all-empty.*existing claim/i.test(c)) claims.foo = ["existing"];
+  if (/valueTemplate.object: {}/i.test(c)) claims.empty_object = {};
+  if (/valueTemplate.array: \[\]/i.test(c)) claims.empty_array = [];
+  if (/grant.subjects in object field/i.test(c)) claims.allowed_db_users = ["db-user-1", "db-user-2"];
+  if (/Empty optional Blue\/Green/i.test(c)) claims["https://aws.amazon.com/tags"] = { principal_tags: { Target: ["aurora"], DB: ["cluster-ABCD1234"], DBuser: ["app_reader"] } };
+  if (/Root object empty/i.test(c)) return claims;
+  if (/Missing grantAttribute.foo.*omitIfEmpty: false/i.test(c)) claims.foo = "";
+  if (/Missing optional resource attribute/i.test(c)) return claims;
+  if (/SPIFFE path not/i.test(c)) claims.k8s_namespace = "";
+  claims.db_user = "db-user-1";
+  claims.db_endpoint = "checkout-api-db";
+  return claims;
+}
+
+function scenarioReason(area, c) {
+  if (/malformed|Malformed|Invalid percent|Invalid UTF-8|Decoded empty|Encoded selector|Decoded selector/i.test(c)) return "malformed_audience";
+  if (/Two DB-auth|case-variant duplicates/i.test(c)) return "multiple_database_audiences";
+  if (/Unknown or ambiguous/i.test(c)) return "unknown_or_ambiguous_resource";
+  if (/Missing referenced profile|Grant references missing profile/i.test(c)) return "missing_profile";
+  if (/Profile target|SVID-type mismatch/i.test(c)) return "profile_mismatch";
+  if (/Two profile-bearing|More than one valid X.509/i.test(c)) return "ambiguous_profile";
+  if (/cassandra/i.test(`${area} ${c}`)) return "cassandra_empty_selector_profile";
+  if (/mode: ""|reserved claim|value: null|AWS STS-shaped|request\.\* source|CN uses grant.subjects|Profile mutates reserved claim/i.test(c)) return "invalid_profile";
+  if (/Generic resource omits/i.test(c)) return "schema_rejected";
+  if (/Empty subject|Duplicate subjects/i.test(c)) return "invalid_grant_subject";
+  if (/DNS SAN/i.test(c)) return "invalid_dns_san";
+  if (/Missing\/fractional|iat \+ ttl/i.test(c)) return "invalid_ttl_input";
+  if (/exceeds|over/i.test(c)) return "runtime_limit";
+  if (/source identity/i.test(c)) return "runtime_value_error";
+  return "runtime_value_error";
+}
+
+function renderScenarios() {
+  const search = document.getElementById("scnSearch").value.toLowerCase();
+  const cat = document.getElementById("scnCat").value;
+  const expect = document.getElementById("scnExpect").value;
+  const root = document.getElementById("scnList");
+  let count = 0;
+  let html = "";
+  for (const [area, c, exp, kind] of SCENARIOS) {
+    if (cat && area !== cat) continue;
+    if (expect && kind !== expect) continue;
+    if (search && !(area.toLowerCase().includes(search) || c.toLowerCase().includes(search) || exp.toLowerCase().includes(search))) continue;
+    count++;
+    const fixture = scenarioFixture(area, c, exp, kind);
+    html += `<div class="scenario-card">
+      <div class="head"><div class="case">${c}</div><span class="pill ${kind}">${kind === "ok" ? "OK" : kind === "bad" ? "FAIL CLOSED" : "PASS THROUGH"}</span></div>
+      <div class="area">${area}</div>
+      <div class="expect">→ <b>${exp}</b></div>
+      <details>
+        <summary>CRDs, SVID request, resulting SVID</summary>
+        <div class="scenario-detail-grid">
+          <div><h4>CRDs</h4><pre>${escape(fixture.crds)}</pre></div>
+          <div><h4>SVID request</h4><pre>${escape(fixture.request)}</pre></div>
+          <div><h4>Resulting SVID</h4><pre>${escape(fixture.result)}</pre></div>
+        </div>
+      </details>
+    </div>`;
+  }
+  root.innerHTML = html || `<div style="color:var(--muted); padding:20px; text-align:center">No scenarios match.</div>`;
+  document.getElementById("scnCount").textContent = `${count} of ${SCENARIOS.length}`;
+}
+const cats = [...new Set(SCENARIOS.map(s => s[0]))].sort();
+const catSel = document.getElementById("scnCat");
+for (const c of cats) {
+  const o = document.createElement("option");
+  o.value = c; o.textContent = c;
+  catSel.appendChild(o);
+}
+document.getElementById("scnSearch").addEventListener("input", renderScenarios);
+document.getElementById("scnCat").addEventListener("change", renderScenarios);
+document.getElementById("scnExpect").addEventListener("change", renderScenarios);
+renderScenarios();
+
+// =====================================================
+// Guided learning path
+// =====================================================
+const LESSONS = [
+  {
+    title: "Core Contract",
+    kicker: "mental model",
+    brief: "The generic composer is not a new target-wide default. It is a declarative profile layer that only mutates an SVID when the selected grant explicitly references a profile.",
+    focus: [
+      ["Start from copy", "Begin with SPIRE-provided attributes and mutate only configured fields."],
+      ["Explicit profile", "Use credentialProfileRef from the matching grant; never auto-select by target and SVID type."],
+      ["Fallback shape", "No database-auth audience passes through. Built-in Aurora/Cassandra profileless grants keep built-in behavior."],
+      ["Failure posture", "Missing, invalid, ambiguous, or malformed inputs fail closed instead of returning empty attributes."]
+    ],
+    question: "A JWT request has no database-auth audience and no malformed reserved-prefix audience. What is the required outcome?",
+    choices: [
+      ["Fail closed because no target was selected.", false, "Zero DB-auth audiences are allowed when there is no malformed reserved-prefix attempt."],
+      ["Pass through unchanged.", true, "Correct. The composer returns the original SPIRE-provided JWT attributes."],
+      ["Select a profile by matching target and svidType.", false, "Profiles are never auto-selected by target and svidType."]
+    ]
+  },
+  {
+    title: "Audience Parsing",
+    kicker: "JWT trigger",
+    brief: "JWT composition starts only when exactly one requested audience is a valid database-auth audience. The reserved input namespace is any ASCII-case variant of SPIFFE/.",
+    focus: [
+      ["Grammar", "SPIFFE/<target>:<selector>:<subject>, with lowercase DNS-label-like target names."],
+      ["Reserved prefix", "Any SPIFFE/ prefix variant that fails the grammar is a fail-closed database-auth attempt."],
+      ["Percent decode", "Decode selector and subject once; '+' remains literal, invalid UTF-8 fails closed."],
+      ["Cassandra exception", "SPIFFE/cassandra::<subject> is accepted only for built-in empty-selector behavior."]
+    ],
+    question: "A request contains aud = [\"SPIFFE/tidb:db:user\", \"SPIFFE/123456789012\"]. What happens?",
+    choices: [
+      ["The second value is treated as a non-database audience and preserved.", false, "The SPIFFE/ input namespace is reserved. A sibling that does not parse is malformed."],
+      ["The request fails closed.", true, "Correct. The second value starts with the reserved prefix but is not valid DB-auth grammar."],
+      ["The composer keeps the first value and drops the second.", false, "Audience mutation never silently drops malformed reserved-prefix attempts."]
+    ]
+  },
+  {
+    title: "JWT Selection",
+    kicker: "profile precedence",
+    brief: "After parsing one DB-auth audience, selection runs through resource resolution, grant matching, and profile reference validation. Profile-bearing grants shadow built-in behavior only for that grant.",
+    focus: [
+      ["One profile-bearing grant", "Use the referenced profile if it exists, is valid, and target/SVID type align."],
+      ["Multiple profile-bearing grants", "Fail closed, even if both reference the same profile."],
+      ["Built-ins remain", "Profileless Aurora/Cassandra grants keep built-in composition."],
+      ["Generic no profile", "A matching profileless generic grant authorizes but returns pass-through JWT attributes."]
+    ],
+    question: "A generic tidb request resolves to a resource and a matching grant, but the grant has no credentialProfileRef. What should the composer do?",
+    choices: [
+      ["Authorize and pass through unchanged.", true, "Correct. Profileless generic grants authorize without mutating the JWT."],
+      ["Use any ClusterCredentialProfile with target tidb and svidType jwt.", false, "The design forbids implicit profile selection by target and SVID type."],
+      ["Fail closed because generic targets always require profiles.", false, "Generic targets can authorize without profile composition."]
+    ]
+  },
+  {
+    title: "X.509 Selection",
+    kicker: "no audience",
+    brief: "X.509 issuance has no requested audience, so the design cannot use request-time target or subject to choose between profiles. Selection is based only on workload grants.",
+    focus: [
+      ["Zero candidates", "No profile-bearing X.509 grants means pass through unchanged."],
+      ["One valid candidate", "Compose configured X.509 fields from a deep copy."],
+      ["Invalid candidate", "Any invalid profile-bearing X.509 candidate fails closed; it is not ignored."],
+      ["Multiple valid candidates", "More than one valid profile-bearing X.509 grant fails closed."]
+    ],
+    question: "A workload has one valid profile-bearing X.509 grant and one invalid profile-bearing X.509 grant. What happens?",
+    choices: [
+      ["Use the valid candidate and ignore the invalid one.", false, "Invalid profile-bearing X.509 candidates are not silently ignored."],
+      ["Fail closed for that workload issuance.", true, "Correct. Any invalid profile-bearing X.509 candidate fails closed."],
+      ["Pass through because ambiguity prevents composition.", false, "The presence of an invalid candidate is a hard failure, not pass-through."]
+    ]
+  },
+  {
+    title: "Value Model",
+    kicker: "composition inputs",
+    brief: "Profiles use structured sources and composed values instead of arbitrary templates, CEL, or JavaScript. The context determines whether an empty source is allowed.",
+    focus: [
+      ["One source", "Each ValueSource chooses exactly one family and exactly one field."],
+      ["String contexts", "TemplateValue and valueParts require scalar values; grant.subjects is invalid there."],
+      ["JSON contexts", "valueTemplate and set/valueFrom can preserve native JSON arrays such as grant.subjects."],
+      ["Empty values", "Claims can write empty values unless omitIfEmpty skips them; audience, azp, X.509 fields, and DNS SANs require non-empty strings."]
+    ],
+    question: "Where is valueFrom: { grant: { subjects: true } } valid?",
+    choices: [
+      ["In an X.509 Common Name template.", false, "X.509 fields are string-template contexts, and grant.subjects is array-valued."],
+      ["In TemplateValue.parts for an audience value.", false, "Audience parts are scalar string contexts."],
+      ["In a JWT set mutation or JSONTemplate object field.", true, "Correct. JSON contexts can preserve grant.subjects as an array."]
+    ]
+  },
+  {
+    title: "Mutation Rules",
+    kicker: "JWT claims and aud",
+    brief: "Audience and TTL have dedicated profile fields. Reserved JWT claims are read-only through generic claim mutations, with exp shortened only through jwt.ttl.",
+    focus: [
+      ["Audience modes", "preserve leaves aud unchanged; append adds values; replace swaps only the selected DB-auth audience."],
+      ["Sibling audiences", "Non-database audiences are preserved by all modes, including replace."],
+      ["TTL", "shortenExpOnly sets exp to min(existingExp, iat + seconds). It never extends lifetime."],
+      ["Claim append", "Existing strings normalize to arrays; objects or arrays with non-string elements fail closed."]
+    ],
+    question: "A replace-mode profile receives aud = [\"SPIFFE/tidb:db:user\", \"https://app.example/api\"] and emits value \"db-user\". What is aud?",
+    choices: [
+      ["[\"db-user\", \"https://app.example/api\"]", true, "Correct. replace removes only the selected DB-auth audience and preserves non-database siblings."],
+      ["[\"db-user\"]", false, "replace does not delete non-database sibling audiences."],
+      ["[\"SPIFFE/tidb:db:user\", \"https://app.example/api\", \"db-user\"]", false, "That is append behavior, not replace behavior."]
+    ]
+  },
+  {
+    title: "Operational Safety",
+    kicker: "validation and observability",
+    brief: "The design separates profile-local validation, cross-resource/index validation, and request-time evaluation. All metrics use bounded labels.",
+    focus: [
+      ["Profile status", "Profile-local invalidity updates ClusterCredentialProfile.status.conditions."],
+      ["Cross-resource errors", "Missing profile refs or ambiguous resource indexes are surfaced through bounded metrics/logs in v1."],
+      ["Request failures", "Runtime value errors, unknown resources, bad DNS SANs, and TTL input problems fail closed."],
+      ["Bounded metrics", "Never put raw selectors, SPIFFE IDs, claim names, profile names, or attributes into metric labels."]
+    ],
+    question: "A grant references a missing profile. Which object owns the status condition in v1?",
+    choices: [
+      ["The referenced ClusterCredentialProfile.", false, "There is no profile object to own the condition."],
+      ["The ClusterAccessGrant.", false, "The design does not add grant status ownership in v1."],
+      ["No single profile owns it; emit bounded metric/log context.", true, "Correct. Cross-resource validity is metric/log-only in v1."]
+    ]
+  }
+];
+
+let lessonIndex = 0;
+const lessonAnswers = Array(LESSONS.length).fill(null);
+
+function renderLessonList() {
+  const root = document.getElementById("lessonList");
+  let html = "";
+  LESSONS.forEach((lesson, idx) => {
+    const answered = lessonAnswers[idx];
+    const state = answered ? (answered.correct ? "ok" : "bad") : "info";
+    html += `<button class="lesson-item ${idx === lessonIndex ? "active" : ""}" data-lesson="${idx}">
+      <span class="kicker">${escape(lesson.kicker)}</span>
+      ${idx + 1}. ${escape(lesson.title)}
+      <span class="pill ${state}" style="float:right">${answered ? (answered.correct ? "done" : "review") : "new"}</span>
+    </button>`;
+  });
+  root.innerHTML = html;
+  document.querySelectorAll("[data-lesson]").forEach(b => b.addEventListener("click", () => {
+    lessonIndex = Number(b.dataset.lesson);
+    renderLesson();
+  }));
+}
+
+function renderLesson() {
+  const lesson = LESSONS[lessonIndex];
+  const answer = lessonAnswers[lessonIndex];
+  const root = document.getElementById("lessonContent");
+  let html = `<div>
+    <span class="pill info">${escape(lesson.kicker)}</span>
+    <h3 style="margin-top:10px">${lessonIndex + 1}. ${escape(lesson.title)}</h3>
+    <p>${escape(lesson.brief)}</p>
+    <div class="lesson-focus">`;
+  for (const [label, text] of lesson.focus) {
+    html += `<div class="focus-card"><b>${escape(label)}</b>${escape(text)}</div>`;
+  }
+  html += `</div>
+    <div class="quiz-box">
+      <h4 style="margin-top:0">Decision Check</h4>
+      <p style="margin-bottom:0">${escape(lesson.question)}</p>
+      <div class="choice-grid">`;
+  lesson.choices.forEach((choice, idx) => {
+    let cls = "choice";
+    if (answer && answer.idx === idx) cls += choice[1] ? " correct" : " wrong";
+    html += `<button class="${cls}" data-choice="${idx}">${escape(choice[0])}</button>`;
+  });
+  html += `</div>`;
+  if (answer) {
+    html += `<div class="quiz-feedback ${answer.correct ? "ok" : "bad"}"><b>${answer.correct ? "Correct." : "Review this rule."}</b> ${escape(answer.explain)}</div>`;
+  } else {
+    html += `<div class="quiz-feedback">Pick an outcome to check your read of the design.</div>`;
+  }
+  html += `</div></div>`;
+  root.innerHTML = html;
+
+  document.querySelectorAll("[data-choice]").forEach(b => b.addEventListener("click", () => {
+    const idx = Number(b.dataset.choice);
+    const choice = LESSONS[lessonIndex].choices[idx];
+    lessonAnswers[lessonIndex] = { idx, correct: choice[1], explain: choice[2] };
+    renderLesson();
+  }));
+
+  document.getElementById("prevLesson").disabled = lessonIndex === 0;
+  document.getElementById("nextLesson").textContent = lessonIndex === LESSONS.length - 1 ? "Restart" : "Next";
+  const done = lessonAnswers.filter(Boolean).length;
+  document.getElementById("lessonProgress").style.width = `${Math.round((done / LESSONS.length) * 100)}%`;
+  renderLessonList();
+}
+
+document.getElementById("prevLesson").addEventListener("click", () => {
+  lessonIndex = Math.max(0, lessonIndex - 1);
+  renderLesson();
+});
+document.getElementById("nextLesson").addEventListener("click", () => {
+  lessonIndex = lessonIndex === LESSONS.length - 1 ? 0 : lessonIndex + 1;
+  renderLesson();
+});
+renderLesson();
+
+// =====================================================
+// Sidebar active link on scroll
+// =====================================================
+const links = [...document.querySelectorAll("nav.sidebar a")];
+const sections = links.map(a => document.querySelector(a.getAttribute("href")));
+function onScroll() {
+  let active = 0;
+  const y = window.scrollY + 90;
+  for (let i = 0; i < sections.length; i++) {
+    if (sections[i] && sections[i].offsetTop <= y) active = i;
+  }
+  links.forEach((l, i) => l.classList.toggle("active", i === active));
+}
+window.addEventListener("scroll", onScroll);
+onScroll();
+</script>
+</body>
+</html>
